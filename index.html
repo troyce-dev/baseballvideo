@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Film Room</title>
+<meta name="claude:search" content="A coaching film room for baseball and softball: load a team roster, record or drop a short 2 to 10 second clip for each player under pitching, hitting or defense, and get feedback on mechanics. Weekly clips are compared side by side with matched still frames, a target-position overlay, drills and a four-week plan, and it exports a printable infographic PDF. Works like a video analysis and player development tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1317);--ink:light-dark(#14202a,#eef2f4);--muted:light-dark(#56626c,#9ba8b2);
+--line:light-dark(#dfe4e8,#26323b);--card:light-dark(#f2f5f6,#162028);
+--grass:light-dark(#1d5a36,#143f27);--clay:light-dark(#b9461f,#e66a3c);--clayink:#fff;
+--now:#ff7a3d;--goal:#26e09b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h2{font-size:28px}h3{font-size:21px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.pri{background:var(--clay);color:var(--clayink);border-color:var(--clay)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=date],select,textarea{min-height:44px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+textarea{min-height:96px;resize:vertical}
+label{font-weight:600;font-size:14px;display:grid;gap:4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header.top{background:var(--grass);color:#fff}
+header.top .wrap{display:flex;align-items:center;gap:12px;padding-block:14px;flex-wrap:wrap}
+header.top h1{font-size:clamp(30px,6vw,46px);flex:1}
+header.top small{display:block;font-family:Barlow;font-size:14px;font-weight:500;opacity:.85;letter-spacing:0}
+header.top .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+.note{font-size:14px;color:var(--muted)}
+.banner{background:var(--card);border-left:4px solid var(--clay);padding:10px 14px;margin:12px 0;border-radius:6px;font-size:15px}
+.banner:empty{display:none}
+main{padding-block:16px 60px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar input{flex:1 1 200px;width:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.pl{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);text-align:start;width:100%}
+.pl:hover{border-color:var(--clay)}
+.num{flex:none;width:52px;height:52px;border-radius:12px;background:var(--grass);color:#fff;display:grid;place-items:center;font:700 26px "Barlow Condensed"}
+.pl b{display:block;font-size:18px;line-height:1.2}
+.chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.chip{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--card);color:var(--muted);font-weight:600}
+.chip.on{background:var(--grass);color:#fff}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:28px;text-align:center}
+.phead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.phead .num{width:60px;height:60px;font-size:30px}
+.phead h2{font-size:34px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card);padding:6px;border-radius:14px;margin-bottom:14px}
+.tabs button{min-height:52px;border:0;border-radius:10px;background:transparent;font:700 21px "Barlow Condensed";color:var(--muted)}
+.tabs button[aria-selected=true]{background:var(--clay);color:#fff}
+.tabs small{display:block;font:600 12px Barlow;opacity:.85}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:18px}
+.rec label.big{min-height:76px;border-radius:16px;background:var(--grass);color:#fff;display:flex;align-items:center;justify-content:center;gap:12px;font:700 26px "Barlow Condensed";cursor:pointer;text-align:center}
+.rec label.big:focus-within{outline:3px solid var(--clay)}
+.rec input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:10px 16px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted);text-align:center;max-width:220px}
+.drop.over{border-color:var(--clay);color:var(--clay)}
+section.card{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+figure{margin:0}
+figure canvas,figure img{width:100%;height:auto;display:block;border-radius:10px;background:#000;max-height:62vh;object-fit:contain}
+figcaption{font-size:13px;font-weight:600;color:var(--muted);margin-top:4px}
+figcaption b{color:var(--ink)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.fixes{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:f}
+.fixes li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;counter-increment:f}
+.fixes li::before{content:counter(f);width:30px;height:30px;border-radius:50%;background:var(--now);color:#14202a;display:grid;place-items:center;font:700 18px "Barlow Condensed"}
+.cue{display:inline-block;background:var(--card);border-radius:6px;padding:1px 8px;font-weight:600;color:var(--clay);margin-top:4px}
+.drills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.drill{background:var(--card);border-radius:12px;padding:12px}
+.drill h3{font-size:19px;margin-bottom:4px}
+.drill p{margin:4px 0;font-size:15px}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;counter-reset:w}
+.plan div{border-top:4px solid var(--grass);padding-top:8px}
+.plan b{font-family:"Barlow Condensed";font-size:18px;display:block}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
+.track{height:12px;background:var(--card);border-radius:6px;position:relative;overflow:hidden}
+.track span{position:absolute;inset:0 auto 0 0;border-radius:6px}
+.track .a{background:color-mix(in srgb,var(--muted) 45%,transparent);height:5px;top:auto}
+.track .b{background:var(--clay);height:7px;top:0}
+.prog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.prog div{background:var(--card);border-radius:12px;padding:10px 12px}
+.prog h3{font-size:17px}
+.prog ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+.trend{font:700 20px "Barlow Condensed";color:var(--clay)}
+.timeline{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.tl{flex:none;width:132px;scroll-snap-align:start;border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--bg);text-align:start}
+.tl img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#000;display:block}
+.tl b{display:block;font-size:14px;margin-top:4px}
+.tl span{font-size:12px;color:var(--muted)}
+.phases{display:grid;gap:10px}
+.prow{display:grid;grid-template-columns:7em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.prow img{width:100%;border-radius:8px;background:#000;max-height:34vh;object-fit:contain}
+.prow b{font-family:"Barlow Condensed";font-size:18px}
+.cmpsel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+dialog{border:0;border-radius:18px;padding:0;width:min(720px,calc(100vw - 20px));max-height:calc(100vh - 20px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(5,10,14,.6)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.db{padding:16px;display:grid;gap:14px}
+.df{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding:0 16px 16px}
+.pv video{width:100%;max-height:48vh;background:#000;border-radius:10px;display:block}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:15px}
+.steps li::before{content:"○ ";color:var(--muted)}
+.steps li.ok::before{content:"✓ ";color:var(--grass)}
+.steps li.run::before{content:"● ";color:var(--clay)}
+.steps li.bad::before{content:"✕ ";color:#d33}
+.frames{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory}
+.frames figure{flex:none;width:110px;scroll-snap-align:start}
+.frames img{width:110px;height:146px;object-fit:cover;border-radius:6px;background:#000;display:block}
+.frames .key img{outline:3px solid var(--now)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:6px;border-bottom:1px solid var(--line)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hide{display:none!important}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:50;max-width:90vw}
+@media(max-width:640px){.trio{grid-template-columns:repeat(2,minmax(0,1fr))}.trio figure:first-child{grid-column:1/-1}.rec{grid-template-columns:1fr}.drop{display:none}.prow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prow b{grid-column:1/-1}.row2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4 40 22 22 40 4 22Z" fill="none" stroke="#fff" stroke-width="2.5"/><rect x="19" y="36" width="6" height="6" fill="#fff"/><circle cx="22" cy="22" r="3.5" fill="#e66a3c"/></svg>
+ <h1 id="teamName">Film Room<small id="teamSub">Player mechanics tracker</small></h1>
+ <button class="btn" id="settingsBtn" type="button">Team settings</button>
+</div></header>
+<div class="wrap"><div class="banner" id="banner" role="status">Connecting to your team's saved data…</div></div>
+<main class="wrap" id="main"></main>
+
+<dialog id="newDlg">
+ <div class="dh"><h2 id="newTitle">New clip</h2><button class="btn ghost" data-close type="button">Close</button></div>
+ <div class="db">
+  <div class="pv"><video id="pvVideo" playsinline muted controls></video></div>
+  <p class="note" id="pvInfo"></p>
+  <div id="winBox" class="hide"><label>Clip is longer than 10 s. Start of the 10 s to keep: <span id="winLbl"></span><input type="range" id="winStart" min="0" max="0" step="0.1" value="0"></label></div>
+  <div class="row2">
+   <label>Category<select id="newCat"><option value="pitching">Pitching</option><option value="hitting">Hitting</option><option value="defense">Defense</option></select></label>
+   <label>Date<input type="date" id="newDate"></label>
+  </div>
+  <label>What to look at (optional)<input type="text" id="newFocus" placeholder="Curveball, off the tee, backhand…"></label>
+  <ul class="steps hide" id="newSteps"></ul>
+ </div>
+ <div class="df"><button class="btn" data-close type="button">Cancel</button><button class="btn pri" id="newSave" type="button">Save &amp; analyze</button></div>
+</dialog>
+
+<dialog id="clipDlg">
+ <div class="dh"><h2 id="clipTitle">Clip</h2><button class="btn ghost" data-close type="button">Close</button></div>
+ <div class="db" id="clipBody"></div>
+ <div class="db"><label>Coach notes<textarea id="clipNotes" placeholder="Anything you saw or told the player"></textarea></label></div>
+ <div class="df"><button class="btn" id="clipDel" type="button">Delete clip</button><button class="btn" id="clipRe" type="button">Re-analyze</button><button class="btn pri" id="clipSaveNotes" type="button">Save notes</button></div>
+</dialog>
+
+<dialog id="rosterDlg">
+ <div class="dh"><h2>Add players</h2><button class="btn ghost" data-close type="button">Close</button></div>
+ <div class="db">
+  <p class="note">Paste a roster from a spreadsheet, choose a CSV or text file, or take a photo of a printed roster. One player per line, for example <b>12, Jordan Reyes, SS, R/R</b>.</p>
+  <label>Roster text<textarea id="rosterText" placeholder="#, Name, Position, Bats/Throws"></textarea></label>
+  <div class="toolbar">
+   <label class="btn">Choose CSV / text file<input type="file" id="rosterFile" accept=".csv,.txt,.tsv,text/csv,text/plain" class="hide"></label>
+   <label class="btn" id="rosterPhotoLbl">Read a roster photo<input type="file" id="rosterPhoto" accept="image/*" class="hide"></label>
+   <button class="btn" id="rosterParse" type="button">Preview</button>
+  </div>
+  <p class="note" id="rosterMsg"></p>
+  <div id="rosterPrev"></div>
+ </div>
+ <div class="df"><button class="btn" data-close type="button">Cancel</button><button class="btn pri" id="rosterAdd" type="button" disabled>Add players</button></div>
+</dialog>
+
+<dialog id="playerDlg">
+ <div class="dh"><h2>Player</h2><button class="btn ghost" data-close type="button">Close</button></div>
+ <div class="db">
+  <label>Name<input type="text" id="pName"></label>
+  <div class="row2"><label>Number<input type="text" id="pNum" inputmode="numeric"></label><label>Position<input type="text" id="pPos"></label></div>
+  <div class="row2"><label>Bats<select id="pBats"><option value="R">Right</option><option value="L">Left</option><option value="S">Switch</option></select></label><label>Throws<select id="pThrows"><option value="R">Right</option><option value="L">Left</option></select></label></div>
+ </div>
+ <div class="df"><button class="btn" id="pDel" type="button">Remove player</button><button class="btn pri" id="pSave" type="button">Save</button></div>
+</dialog>
+
+<dialog id="setDlg">
+ <div class="dh"><h2>Team settings</h2><button class="btn ghost" data-close type="button">Close</button></div>
+ <div class="db">
+  <label>Team name<input type="text" id="sTeam" placeholder="Varsity Baseball"></label>
+  <label>Coach<input type="text" id="sCoach" placeholder="Coach name for the printouts"></label>
+  <div class="row2">
+   <label>Sport<select id="sSport"><option value="baseball">Baseball</option><option value="softball">Fastpitch softball</option></select></label>
+   <label>Level<select id="sLevel"><option>Youth (8–12)</option><option>Middle school</option><option selected>High school</option><option>College</option><option>Adult</option></select></label>
+  </div>
+  <p class="note">Open this same page on your phone and your computer while signed in to Claude: players, clips and feedback stay in sync, so you can record on the field and print from your desk.</p>
+ </div>
+ <div class="df"><button class="btn pri" id="sSave" type="button">Save</button></div>
+</dialog>
+
+<dialog id="askDlg">
+ <div class="db"><h3 id="askText">Are you sure?</h3><p class="note" id="askSub"></p></div>
+ <div class="df"><button class="btn" id="askNo" type="button">Cancel</button><button class="btn pri" id="askYes" type="button">Delete</button></div>
+</dialog>
+
+<script>
+{
+const CATS=[{k:'pitching',l:'Pitching'},{k:'hitting',l:'Hitting'},{k:'defense',l:'Defense'}];
+const PHASES={
+ baseball:{pitching:['Set','Leg lift','Stride','Foot strike','Arm cocking','Release','Follow-through'],hitting:['Stance','Load','Stride','Launch','Contact','Extension','Finish'],defense:['Ready','First step','Approach','Fielding','Transfer','Throw','Follow-through']},
+ softball:{pitching:['Presentation','Drive','Arm circle','Stride landing','Release','Follow-through'],hitting:['Stance','Load','Stride','Launch','Contact','Extension','Finish'],defense:['Ready','First step','Approach','Fielding','Transfer','Throw','Follow-through']}
+};
+const J=['head','neck','r_shoulder','l_shoulder','r_elbow','l_elbow','r_wrist','l_wrist','pelvis','r_hip','l_hip','r_knee','l_knee','r_ankle','l_ankle'];
+const BONES=[['head','neck'],['neck','r_shoulder'],['neck','l_shoulder'],['r_shoulder','r_elbow'],['r_elbow','r_wrist'],['l_shoulder','l_elbow'],['l_elbow','l_wrist'],['neck','pelvis'],['pelvis','r_hip'],['pelvis','l_hip'],['r_hip','r_knee'],['r_knee','r_ankle'],['l_hip','l_knee'],['l_knee','l_ankle']];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const pdate=s=>{const [y,m,d]=String(s||today()).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const fdate=s=>pdate(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+const sdate=s=>pdate(s).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d};
+const blobUrl=id=>'/_blob/'+id;
+const catL=k=>CATS.find(c=>c.k===k)?.l||k;
+
+let db=null,assets=null,sample=null,downloads=null;
+const S={players:[],clips:[],settings:{},view:'roster',pid:null,cat:'pitching',q:'',cmp:{},loaded:false,busy:new Set()};
+
+function toast(t,ms=3500){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),ms)}
+function banner(t){$('banner').textContent=t||''}
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target.closest('[data-close]'))d.close()}));
+function ask(text,sub,yes='Delete'){return new Promise(r=>{$('askText').textContent=text;$('askSub').textContent=sub||'';$('askYes').textContent=yes;const d=$('askDlg');const done=v=>{d.close();r(v)};$('askYes').onclick=()=>done(true);$('askNo').onclick=()=>done(false);d.onclose=()=>r(false);d.showModal()})}
+
+/* ---------- data ---------- */
+const player=id=>S.players.find(p=>p.id===id);
+const clipsOf=(pid,cat)=>S.clips.filter(c=>c.playerId===pid&&(!cat||c.category===cat)).sort((a,b)=>(a.date+a.createdAt).localeCompare(b.date+b.createdAt));
+const sport=()=>S.settings.sport||'baseball';
+const sortPlayers=a=>a.slice().sort((x,y)=>(parseInt(x.number)||999)-(parseInt(y.number)||999)||String(x.name).localeCompare(y.name));
+
+async function boot(){
+ const C=window.claude;
+ if(!C){banner('Open this page in Claude to save players and clips.');render();return}
+ const t=setTimeout(()=>{if(!S.loaded)banner('Your saved data can’t be reached yet. Check your connection; it will load on its own.')},10000);
+ [db,assets,sample,downloads]=await Promise.all(['db','assets','sample','downloads'].map(n=>C.use(n).catch(()=>null)));
+ if(!db){clearTimeout(t);banner('Sign in to Claude to save players and clips.');render();return}
+ const onErr=e=>{clearTimeout(t);banner('Saved data stopped syncing ('+(e?.code||'error')+'). Reload the page to reconnect.')};
+ let got={p:0,c:0};
+ const ready=()=>{if(got.p&&got.c&&!S.loaded){S.loaded=true;clearTimeout(t);banner(assets?'':'View only: you can see feedback but not record. Ask the owner to make you an Editor.')}};
+ db.collection('players').onSnapshot(s=>{S.players=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){got.p=1;ready()}render()},onErr);
+ db.collection('clips').onSnapshot(s=>{S.clips=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){got.c=1;ready()}render();refreshClipDlg()},onErr);
+ db.doc('settings/team').onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};paintHeader();render()},()=>{});
+}
+function paintHeader(){
+ const s=S.settings;$('teamName').firstChild.textContent=s.team||'Film Room';
+ $('teamSub').textContent=[s.sport==='softball'?'Fastpitch softball':'Baseball',s.level,s.coach&&('Coach '+s.coach)].filter(Boolean).join(' · ')||'Player mechanics tracker';
+}
+
+/* ---------- views ---------- */
+function render(){
+ if(S.view==='player'&&player(S.pid))return renderPlayer();
+ S.view='roster';renderRoster();
+}
+function renderRoster(){
+ const m=$('main');
+ if(!m.querySelector('#rosterList')){
+  m.innerHTML=`<div class="toolbar"><input type="text" id="q" placeholder="Find a player by name or number" aria-label="Find a player"><button class="btn pri" id="addRoster" type="button">Add players</button><button class="btn" id="teamPdf" type="button">Team PDF</button></div><div id="rosterList"></div>`;
+  $('q').value=S.q;$('q').oninput=e=>{S.q=e.target.value;renderRoster()};
+  $('addRoster').onclick=openRoster;$('teamPdf').onclick=teamPdf;
+ }
+ $('addRoster').classList.toggle('hide',!db);
+ const ws=weekStart();const q=S.q.trim().toLowerCase();
+ const list=sortPlayers(S.players).filter(p=>!q||String(p.name).toLowerCase().includes(q)||String(p.number)===q);
+ const L=$('rosterList');
+ if(!S.players.length){L.innerHTML=`<div class="empty"><h2>Start with your roster</h2><p>Add players once. Then pick a player, choose pitching, hitting or defense, and record a 2–10 second clip each week.</p>${db?'<button class="btn pri" type="button" data-act="roster">Add players</button>':''}</div>`;L.querySelector('[data-act]')?.addEventListener('click',openRoster);return}
+ L.innerHTML=`<p class="note">${S.players.length} players · a filled tag means a clip was recorded this week</p><div class="grid">${list.map(p=>{
+  return `<button class="pl" type="button" data-pid="${esc(p.id)}"><span class="num">${esc(p.number||'–')}</span><span><b>${esc(p.name)}</b><span class="note">${esc([p.position,p.bats&&('B '+p.bats),p.throws&&('T '+p.throws)].filter(Boolean).join(' · '))}</span><span class="chips">${CATS.map(c=>{const cs=clipsOf(p.id,c.k);const wk=cs.some(x=>pdate(x.date)>=ws);return `<span class="chip${wk?' on':''}">${c.l[0]} ${cs.length}</span>`}).join('')}</span></span></button>`}).join('')}</div>`;
+ L.querySelectorAll('[data-pid]').forEach(b=>b.onclick=()=>{S.pid=b.dataset.pid;S.view='player';$('main').innerHTML='';render();scrollTo(0,0)});
+}
+
+function renderPlayer(){
+ const p=player(S.pid),cat=S.cat,cs=clipsOf(p.id,cat),m=$('main');
+ const done=cs.filter(c=>c.analysis);
+ const key=p.id+cat;let sel=S.cmp[key];
+ if(!sel||!sel.manual||!done.find(c=>c.id===sel.b)||!done.find(c=>c.id===sel.a))sel=S.cmp[key]={a:done[0]?.id,b:done[done.length-1]?.id};
+ const A=done.find(c=>c.id===sel.a),B=done.find(c=>c.id===sel.b);
+ const hasCmp=A&&B&&A.id!==B.id;
+ const an=B?.analysis;
+ m.innerHTML=`
+ <div class="phead"><button class="btn" id="back" type="button">← Roster</button><span class="num">${esc(p.number||'–')}</span><div style="flex:1"><h2>${esc(p.name)}</h2><span class="note">${esc([p.position,p.bats&&('Bats '+p.bats),p.throws&&('Throws '+p.throws)].filter(Boolean).join(' · '))}</span></div><button class="btn" id="editP" type="button">Edit</button></div>
+ <div class="tabs" role="tablist">${CATS.map(c=>`<button role="tab" type="button" aria-selected="${c.k===cat}" data-cat="${c.k}">${c.l}<small>${clipsOf(p.id,c.k).length} clips</small></button>`).join('')}</div>
+ ${assets?`<div class="rec"><label class="big">● Record or choose ${catL(cat).toLowerCase()} clip<input type="file" id="recIn" accept="video/*" capture="environment"></label><div class="drop" id="drop">or drop a video file here<br>(2–10 seconds)</div></div>`:''}
+ ${!cs.length?`<div class="empty"><h2>No ${catL(cat).toLowerCase()} clips yet</h2><p>Film from the side (open side for pitchers and hitters), whole body in frame, phone held still. Keep it 2–10 seconds.</p></div>`:''}
+ ${B?`<section class="card">
+  <div class="sh"><h3>${hasCmp?'Then vs now':'Where they are vs where they should be'}</h3><button class="btn pri" id="pdfBtn" type="button">Infographic PDF</button></div>
+  ${done.length>1?`<div class="cmpsel"><label>Earlier<select id="selA">${done.map(c=>`<option value="${esc(c.id)}"${c.id===sel.a?' selected':''}>${esc(fdate(c.date))}</option>`).join('')}</select></label><label>Now<select id="selB">${done.map(c=>`<option value="${esc(c.id)}"${c.id===sel.b?' selected':''}>${esc(fdate(c.date))}</option>`).join('')}</select></label></div>`:''}
+  <div class="${hasCmp?'trio':'duo'}">
+   ${hasCmp?`<figure><canvas data-clip="${esc(A.id)}" data-mode="now"></canvas><figcaption><b>Earlier</b> · ${esc(fdate(A.date))} · ${esc(keyPhase(A))}</figcaption></figure>`:''}
+   <figure><canvas data-clip="${esc(B.id)}" data-mode="now"></canvas><figcaption><b>Now</b> · ${esc(fdate(B.date))} · ${esc(keyPhase(B))}</figcaption></figure>
+   <figure><canvas data-clip="${esc(B.id)}" data-mode="target"></canvas><figcaption><b>Target position</b> · green shows where the body should be</figcaption></figure>
+  </div>
+  <div class="legend"><span><i style="background:var(--now)"></i>Current position</span><span><i style="background:var(--goal)"></i>Target position</span><span>Numbers match the fixes below</span></div>
+  <p>${esc(an.summary)}</p>
+  ${progressHtml(an.progress)}
+ </section>
+ ${hasCmp?`<section class="card"><div class="sh"><h3>Matched frames, phase by phase</h3><span class="note">${esc(sdate(A.date))} left · ${esc(sdate(B.date))} right</span></div><div class="phases">${matchFrames(A,B).map(r=>`<div class="prow"><b>${esc(r.phase)}</b>${r.a?`<img alt="Earlier, ${esc(r.phase)}" src="${blobUrl(esc(r.a.id))}">`:'<span class="note">No match</span>'}<img alt="Now, ${esc(r.phase)}" src="${blobUrl(esc(r.b.id))}"></div>`).join('')}</div></section>`:''}
+ <section class="card"><h3>Fix these first</h3><p class="note">Strengths: ${esc((an.strengths||[]).join(' · ')||'—')}</p><ol class="fixes">${(an.fixes||[]).map(f=>`<li><div><b>${esc(f.title)}</b><br>${esc(f.why)}<br><span class="cue">“${esc(f.cue)}”</span></div></li>`).join('')}</ol></section>
+ ${ratingsHtml(A&&hasCmp?A.analysis:null,an)}
+ <section class="card"><h3>Drills</h3><br><div class="drills">${(an.drills||[]).map(d=>`<div class="drill"><h3>${esc(d.name)}</h3><p class="note">Fixes: ${esc(d.fixes)}</p><p>${esc(d.setup)}</p><p><b>Reps:</b> ${esc(d.reps)}</p><span class="cue">“${esc(d.cue)}”</span></div>`).join('')}</div></section>
+ <section class="card"><h3>Four-week plan</h3><br><div class="plan">${(an.plan||[]).map(w=>`<div><b>Week ${esc(w.week)} · ${esc(w.focus)}</b>${esc(w.work)}</div>`).join('')}</div></section>`:''}
+ ${cs.length?`<section class="card"><div class="sh"><h3>All ${catL(cat).toLowerCase()} clips</h3><span class="note">Tap one to watch, add notes or re-analyze</span></div><div class="timeline">${cs.slice().reverse().map(c=>`<button class="tl" type="button" data-clip="${esc(c.id)}">${c.frames?.length?`<img alt="" src="${blobUrl(esc(c.frames[keyIdx(c)].id))}">`:'<img alt="">'}<b>${esc(fdate(c.date))}</b><span>${esc(statusL(c))}</span></button>`).join('')}</div></section>`:''}`;
+ $('back').onclick=()=>{S.view='roster';$('main').innerHTML='';render()};
+ $('editP').onclick=()=>openPlayer(p);
+ m.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;render()});
+ m.querySelectorAll('.tl').forEach(b=>b.onclick=()=>openClip(b.dataset.clip));
+ if($('recIn'))$('recIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openNew(f)};
+ const dr=$('drop');if(dr){dr.ondragover=e=>{e.preventDefault();dr.classList.add('over')};dr.ondragleave=()=>dr.classList.remove('over');dr.ondrop=e=>{e.preventDefault();dr.classList.remove('over');const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('video')||/\.(mov|mp4|webm|m4v)$/i.test(f.name));f?openNew(f):toast('Drop a video file')}}
+ if($('selA'))$('selA').onchange=e=>{S.cmp[key].a=e.target.value;S.cmp[key].manual=true;render()};
+ if($('selB'))$('selB').onchange=e=>{S.cmp[key].b=e.target.value;S.cmp[key].manual=true;render()};
+ if($('pdfBtn'))$('pdfBtn').onclick=()=>playerPdf(p,cat,hasCmp?A:null,B);
+ drawAll(m);
+}
+const statusL=c=>c.analysis?'Analyzed':S.busy.has(c.id)?'Analyzing…':c.status==='error'?'Analysis failed':'Not analyzed';
+const keyIdx=c=>{const n=c.frames?.length||1;const k=(c.analysis?.key_frame|0)-1;return k>=0&&k<n?k:Math.floor(n/2)};
+const keyPhase=c=>c.analysis?.phases?.find(x=>x.frame===keyIdx(c)+1)?.phase||'';
+function matchFrames(A,B){
+ const ph=c=>(c.frames||[]).map((f,i)=>({...f,phase:c.analysis?.phases?.find(x=>x.frame===i+1)?.phase||('Frame '+(i+1))}));
+ const a=ph(A),b=ph(B);
+ return b.map((f,i)=>{const m=a.find(x=>x.phase.toLowerCase()===f.phase.toLowerCase())||a[Math.round(i*(a.length-1)/Math.max(1,b.length-1))];return{phase:f.phase,a:m,b:f}});
+}
+function progressHtml(pr){
+ if(!pr)return'';
+ const col=(t,l)=>l?.length?`<div><h3>${t}</h3><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+ return `<p class="trend">Since last clip: ${esc({better:'Getting better',same:'About the same',worse:'Slipped back'}[pr.trend]||pr.trend||'')}</p><div class="prog">${col('Improved',pr.improved)}${col('Still working on',pr.still_working)}${col('New to watch',pr.new_issues)}</div>`;
+}
+function ratingsHtml(a,b){
+ const r=b?.ratings;if(!r||!Object.keys(r).length)return'';
+ return `<section class="card"><div class="sh"><h3>Mechanics ratings</h3><span class="note">${a?'Thin bar: earlier clip · thick bar: now':'Out of 10'}</span></div><div class="bars">${Object.entries(r).map(([k,v])=>{const av=a?.ratings?.[k];return `<div class="bar"><span>${esc(k)}</span><div class="track">${av!=null?`<span class="a" style="width:${Math.max(0,Math.min(10,+av))*10}%"></span>`:''}<span class="b" style="width:${Math.max(0,Math.min(10,+v))*10}%"></span></div><b>${esc(v)}${av!=null?` <small class="note">(${esc(av)})</small>`:''}</b></div>`}).join('')}</div></section>`;
+}
+
+/* ---------- stills with overlays ---------- */
+const imgCache=new Map();
+function loadImg(id){if(!imgCache.has(id))imgCache.set(id,new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>{imgCache.delete(id);rej(new Error('image'))};i.src=blobUrl(id)}));return imgCache.get(id)}
+function drawAll(root){root.querySelectorAll('canvas[data-clip]').forEach(cv=>{const c=S.clips.find(x=>x.id===cv.dataset.clip);if(c)drawStill(cv,c,cv.dataset.mode).catch(()=>{})})}
+async function drawStill(cv,c,mode,maxW){
+ const f=c.frames?.[keyIdx(c)];if(!f)return;
+ const img=await loadImg(f.id);
+ let w=img.naturalWidth,h=img.naturalHeight;if(maxW&&w>maxW){h=Math.round(h*maxW/w);w=maxW}
+ cv.width=w;cv.height=h;const g=cv.getContext('2d');g.drawImage(img,0,0,w,h);
+ const an=c.analysis;if(!an)return cv;
+ const lw=Math.max(3,w/150),P=(p,k)=>p&&p[k]?[p[k][0]*w,p[k][1]*h]:null;
+ const skel=(p,col,width,dash)=>{if(!p)return;g.save();g.strokeStyle=col;g.lineWidth=width;g.lineCap='round';g.setLineDash(dash||[]);g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=width;
+  for(const [a,b] of BONES){const A=P(p,a),B=P(p,b);if(A&&B){g.beginPath();g.moveTo(...A);g.lineTo(...B);g.stroke()}}
+  g.setLineDash([]);g.fillStyle=col;for(const k of J){const A=P(p,k);if(A){g.beginPath();g.arc(A[0],A[1],k==='head'?width*2.4:width*1.1,0,7);k==='head'?g.stroke():g.fill()}}g.restore()};
+ if(mode==='now'){
+  skel(an.athlete_pose,'#ff7a3d',lw);
+  (an.fixes||[]).forEach((fx,i)=>{const A=P(an.athlete_pose,fx.joint);if(!A)return;const r=lw*3.6;g.save();g.fillStyle='#ff7a3d';g.strokeStyle='#fff';g.lineWidth=lw/2;g.beginPath();g.arc(A[0]+r*1.4,A[1]-r*1.4,r,0,7);g.fill();g.stroke();g.fillStyle='#14202a';g.font=`700 ${r*1.3}px "Barlow Condensed",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),A[0]+r*1.4,A[1]-r*1.4+1);g.restore()});
+ }else if(mode==='target'){
+  g.fillStyle='rgba(8,14,18,.5)';g.fillRect(0,0,w,h);
+  skel(an.athlete_pose,'rgba(255,122,61,.55)',lw*.7,[lw*1.5,lw*1.5]);
+  skel(an.ideal_pose,'#26e09b',lw*1.2);
+  if(an.athlete_pose&&an.ideal_pose){g.save();g.strokeStyle='#fff';g.fillStyle='#fff';g.lineWidth=lw*.6;
+   for(const k of J){const A=P(an.athlete_pose,k),B=P(an.ideal_pose,k);if(!A||!B)continue;const dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy);if(d<Math.max(w,h)*.035)continue;
+    const ux=dx/d,uy=dy/d,e=[B[0]-ux*lw*1.5,B[1]-uy*lw*1.5];g.beginPath();g.moveTo(...A);g.lineTo(...e);g.stroke();const s=lw*2.2;g.beginPath();g.moveTo(...e);g.lineTo(e[0]-ux*s-uy*s*.6,e[1]-uy*s+ux*s*.6);g.lineTo(e[0]-ux*s+uy*s*.6,e[1]-uy*s-ux*s*.6);g.fill()}
+   g.restore()}
+  if(!an.ideal_pose){g.fillStyle='#fff';g.font=`600 ${w/22}px Barlow`;g.textAlign='center';g.fillText('Target pose not available — see cues',w/2,h/2)}
+ }
+ return cv;
+}
+
+/* ---------- new clip ---------- */
+let NEW=null;
+function openNew(file){
+ const p=player(S.pid);NEW={file,url:URL.createObjectURL(file),dur:0};
+ $('newTitle').textContent=p.name;$('newCat').value=S.cat;$('newDate').value=today();$('newFocus').value='';
+ $('newSteps').classList.add('hide');$('newSave').disabled=false;$('winBox').classList.add('hide');
+ const v=$('pvVideo');v.src=NEW.url;$('pvInfo').textContent='Loading video…';
+ v.onloadedmetadata=()=>{NEW.dur=v.duration;const d=v.duration;
+  $('pvInfo').textContent=`${d.toFixed(1)} s · ${(file.size/1048576).toFixed(1)} MB`+(d<1.5?' · very short; 2–10 s works best':'');
+  if(d>10.5){$('winBox').classList.remove('hide');const r=$('winStart');r.max=(d-10).toFixed(1);r.value=0;$('winLbl').textContent='0.0 s';r.oninput=()=>{$('winLbl').textContent=(+r.value).toFixed(1)+' s';v.currentTime=+r.value}}};
+ v.onerror=()=>{$('pvInfo').textContent='This browser can’t play this video format. Try recording on the phone in this page, or set the camera to “Most Compatible”.';$('newSave').disabled=true};
+ $('newDlg').onclose=()=>{if(!NEW?.saving){URL.revokeObjectURL(NEW?.url);NEW=null}};
+ $('newDlg').showModal();
+}
+function steps(list){const u=$('newSteps');u.classList.remove('hide');u.innerHTML=list.map(s=>`<li class="${s.s||''}">${esc(s.t)}</li>`).join('')}
+$('newSave').onclick=async()=>{
+ if(!NEW)return;const N=NEW;N.saving=true;$('newSave').disabled=true;
+ const pid=S.pid,cat=$('newCat').value,date=$('newDate').value||today(),focus=$('newFocus').value.trim();
+ const st=[{t:'Pull still frames'},{t:'Save video and stills'},{t:'Analyze mechanics'}];const set=(i,s,t)=>{st[i].s=s;if(t)st[i].t=t;steps(st)};
+ const start=N.dur>10.5?+$('winStart').value:0,end=Math.min(N.dur||10,start+10);
+ let frames,clipRef,frameIds=[];
+ try{
+  set(0,'run');frames=await extractFrames(N.url,start,end,6);set(0,'ok');
+  set(1,'run');
+  for(const [i,f] of frames.entries()){const r=await assets.upload(f.blob,{type:'image/jpeg'});frameIds.push({id:r.id,t:+f.t.toFixed(2)});set(1,'run',`Save video and stills (${i+1}/${frames.length} stills)`)}
+  let videoId=null,vidNote='';
+  try{
+   let vb=N.file;const ok=/^video\/(mp4|webm)$/.test(vb.type);
+   if(!ok||vb.size>30*1048576||N.dur>10.5){set(1,'run','Save video and stills (converting video…)');vb=await transcode(N.url,start,end)}
+   const r=await assets.upload(vb,{type:vb.type.split(';')[0]});videoId=r.id;
+  }catch(e){vidNote=' (video couldn’t be stored on this device; stills saved)'}
+  clipRef=db.collection('clips').doc();
+  await clipRef.set({playerId:pid,category:cat,date,focus,frames:frameIds,videoId,notes:'',status:'pending',createdAt:new Date().toISOString(),duration:+(end-start).toFixed(1)});
+  set(1,'ok','Saved'+vidNote);
+ }catch(e){set(st.findIndex(s=>s.s==='run'),'bad',(e?.message||e?.code||'Failed')+' — nothing more was saved');N.saving=false;$('newSave').disabled=false;return}
+ N.saving=false;URL.revokeObjectURL(N.url);
+ if(!sample){set(2,'bad','Analysis isn’t available in this view; open the clip later to analyze');return}
+ set(2,'run','Analyzing mechanics (about 30–60 s)…');
+ const ok=await analyze(clipRef.id,frames.map(f=>f.blob));
+ set(2,ok?'ok':'bad',ok?'Feedback ready':'Analysis didn’t finish; open the clip to try again');
+ if(ok){S.cat=cat;setTimeout(()=>{$('newDlg').close();render()},700)}
+};
+function seekTo(v,t){return new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('Seek timed out')),8000);v.onseeked=()=>{clearTimeout(to);res()};v.currentTime=t})}
+async function loadVideo(url){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
+ await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error('Video can’t be read in this browser'));setTimeout(()=>rej(new Error('Video load timed out')),15000)});
+ try{await v.play();v.pause()}catch{}return v}
+async function extractFrames(url,start,end,n){
+ const v=await loadVideo(url);const sc=Math.min(1,900/Math.max(v.videoWidth,v.videoHeight));
+ const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);const g=c.getContext('2d');const out=[];
+ const span=end-start;
+ for(let i=0;i<n;i++){const t=start+span*(0.06+0.88*i/(n-1));await seekTo(v,Math.min(t,v.duration-0.05));g.drawImage(v,0,0,c.width,c.height);
+  out.push({t,blob:await new Promise(r=>c.toBlob(r,'image/jpeg',.84))})}
+ return out;
+}
+async function transcode(url,start,end){
+ if(!window.MediaRecorder)throw new Error('no recorder');
+ const v=await loadVideo(url);const sc=Math.min(1,720/Math.min(v.videoWidth,v.videoHeight));
+ const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc/2)*2;c.height=Math.round(v.videoHeight*sc/2)*2;const g=c.getContext('2d');
+ const mime=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));if(!mime)throw new Error('no codec');
+ const rec=new MediaRecorder(c.captureStream(30),{mimeType:mime,videoBitsPerSecond:2500000});const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ await seekTo(v,start);g.drawImage(v,0,0,c.width,c.height);rec.start(250);await v.play();
+ await new Promise(res=>{const tick=()=>{g.drawImage(v,0,0,c.width,c.height);if(v.ended||v.currentTime>=end)return res();requestAnimationFrame(tick)};tick()});
+ v.pause();await new Promise(r=>{rec.onstop=r;rec.stop()});
+ const b=new Blob(chunks,{type:mime.split(';')[0]});if(b.size<1000)throw new Error('empty');return b;
+}
+
+/* ---------- analysis ---------- */
+function normPose(p){if(!p||typeof p!=='object')return null;const o={};let n=0;for(const k of J){const v=p[k];if(Array.isArray(v)&&v.length>=2&&isFinite(v[0])&&isFinite(v[1])){let [x,y]=v.map(Number);if(x>1.5||y>1.5){x/=100;y/=100}o[k]=[Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y))];n++}}return n>=6?o:null}
+const arr=(a,f)=>Array.isArray(a)?a.filter(Boolean).map(f):[];
+const str=v=>v==null?'':String(v);
+function normAnalysis(r,n){
+ const ratings={};if(r?.ratings&&typeof r.ratings==='object')for(const [k,v] of Object.entries(r.ratings).slice(0,5))if(isFinite(v))ratings[str(k).slice(0,30)]=Math.max(0,Math.min(10,Math.round(+v)));
+ const pr=r?.progress&&typeof r.progress==='object'?{trend:str(r.progress.trend),improved:arr(r.progress.improved,str),still_working:arr(r.progress.still_working,str),new_issues:arr(r.progress.new_issues,str)}:null;
+ return{phases:arr(r?.phases,x=>({frame:+x.frame|0,phase:str(x.phase)})).filter(x=>x.frame>=1&&x.frame<=n),key_frame:Math.max(1,Math.min(n,+r?.key_frame|0||Math.ceil(n/2))),
+  summary:str(r?.summary),strengths:arr(r?.strengths,str).slice(0,4),
+  fixes:arr(r?.fixes,f=>({title:str(f.title),why:str(f.why),cue:str(f.cue),joint:J.includes(f.joint)?f.joint:''})).slice(0,4),
+  athlete_pose:normPose(r?.athlete_pose),ideal_pose:normPose(r?.ideal_pose),
+  drills:arr(r?.drills,d=>({name:str(d.name),fixes:str(d.fixes),setup:str(d.setup),reps:str(d.reps),cue:str(d.cue)})).slice(0,5),
+  plan:arr(r?.plan,w=>({week:str(w.week),focus:str(w.focus),work:str(w.work)})).slice(0,4),ratings,progress:pr};
+}
+async function fetchBlob(id){const r=await fetch(blobUrl(id));if(!r.ok)throw new Error('still missing');return r.blob()}
+async function analyze(clipId,blobs){
+ const c=S.clips.find(x=>x.id===clipId)||(await db.doc('clips/'+clipId).get().then(s=>({id:s.id,...s.data()})));
+ const p=player(c.playerId)||{};
+ S.busy.add(clipId);render();refreshClipDlg();
+ try{
+  await db.doc('clips/'+clipId).update({status:'analyzing'});
+  if(!blobs)blobs=await Promise.all(c.frames.map(f=>fetchBlob(f.id)));
+  const lim=await sample.limits().catch(()=>null);const max=lim?.images?.maxCount||0;
+  if(!max)throw{code:'images_unavailable'};
+  const prev=clipsOf(c.playerId,c.category).filter(x=>x.analysis&&x.id!==clipId&&(x.date+x.createdAt)<(c.date+c.createdAt)).pop();
+  let imgs=blobs.slice(0,Math.min(blobs.length,max-(prev?1:0)));
+  let prevTxt='';
+  if(prev&&max>imgs.length){imgs.push(await fetchBlob(prev.frames[keyIdx(prev)].id));
+   prevTxt=`\nThe LAST image (image ${imgs.length}) is NOT part of this clip: it is the key frame from this player's previous ${c.category} clip on ${prev.date}. Previous feedback was: ${JSON.stringify({summary:prev.analysis.summary,fixes:prev.analysis.fixes.map(f=>f.title),ratings:prev.analysis.ratings})}. Fill "progress" by comparing.`}
+  const n=prev?imgs.length-1:imgs.length;
+  const hand=c.category==='hitting'?(p.bats==='L'?'left-handed hitter':p.bats==='S'?'switch hitter (judge the side shown)':'right-handed hitter'):(p.throws==='L'?'left-handed thrower':'right-handed thrower');
+  const sp=sport(),phases=PHASES[sp][c.category];
+  const prompt=`You are an expert ${sp==='softball'?'fastpitch softball':'baseball'} coach and movement analyst working with ${S.settings.level||'high school'} players. Analyze a short ${c.category} clip of a ${hand}${p.position?`, position ${p.position}`:''}.
+Images 1-${n} are still frames from the clip in time order (Frame 1 = image 1).${prevTxt}
+${c.focus?`Coach's note on this clip: ${c.focus}`:''}
+Give honest, specific, encouraging feedback a coach can use at practice. Use these phase names only: ${phases.join(', ')}.
+Joint keys (use exactly): ${J.join(', ')}. "r_"/"l_" mean the athlete's own right/left. Coordinates are [x,y] as fractions of the image width and height from the top-left corner (0 to 1).
+Reply with ONLY this JSON:
+{"phases":[{"frame":1,"phase":"<phase name>"}],
+"key_frame":<frame number that best shows the most important fault>,
+"summary":"<2 sentences in plain coach language>",
+"strengths":["<2-3 short items>"],
+"fixes":[{"title":"<short fault name>","why":"<what you see in the frames and why it matters, 1-2 sentences>","cue":"<3-6 word verbal cue>","joint":"<joint key most involved>"}],
+"athlete_pose":{"head":[x,y], ... all 15 joints as the athlete is in the key frame},
+"ideal_pose":{"head":[x,y], ... all 15 joints where they SHOULD be at this same phase with sound mechanics, same camera view, scale and body size; keep the planted foot where it is and move only what the fixes change},
+"drills":[{"name":"","fixes":"<fix title it targets>","setup":"<how to run it, little equipment>","reps":"<sets/reps or time>","cue":""}],
+"plan":[{"week":1,"focus":"","work":"<what to do and how often>"},{"week":2,...},{"week":3,...},{"week":4,...}],
+"ratings":{"<3-4 mechanics areas for ${c.category}, e.g. Balance>":<1-10>},
+"progress":${prev?'{"trend":"better|same|worse","improved":[""],"still_working":[""],"new_issues":[""]}':'null'}}
+Give 2-4 fixes (most important first), 3-4 drills, 4 plan weeks, one phase entry per frame 1-${n}. If the frames don't clearly show the athlete doing ${c.category}, say so in summary and keep lists short.`;
+  const r=await sample.json(prompt,{images:imgs,cache:false});
+  const an=normAnalysis(r,n);
+  await db.doc('clips/'+clipId).update({analysis:an,status:'done',analyzedAt:new Date().toISOString()});
+  return true;
+ }catch(e){
+  const msg={not_granted:'Claude wasn’t allowed for this page.',rate_limited:'Claude usage limit reached; try again later.',images_unavailable:'This view can’t send pictures to Claude.',invalid_json:'The answer came back garbled; try Re-analyze.',refused:'Claude declined to analyze these frames.'}[e?.code]||('Analysis failed'+(e?.code?` (${e.code})`:''));
+  toast(msg,6000);await db.doc('clips/'+clipId).update({status:'error'}).catch(()=>{});return false;
+ }finally{S.busy.delete(clipId);render();refreshClipDlg()}
+}
+
+/* ---------- clip dialog ---------- */
+let CLIP=null;
+function openClip(id){CLIP=id;const c=S.clips.find(x=>x.id===id);if(!c)return;$('clipNotes').value=c.notes||'';refreshClipDlg();$('clipDlg').showModal()}
+function refreshClipDlg(){
+ if(!CLIP)return;
+ const c=S.clips.find(x=>x.id===CLIP);if(!c){if($('clipDlg').open)$('clipDlg').close();return}
+ const p=player(c.playerId);$('clipTitle').textContent=`${p?.name||''} · ${catL(c.category)} · ${sdate(c.date)}`;
+ const ki=keyIdx(c),an=c.analysis;const vid=$('clipBody').querySelector('video');const keepVid=vid&&vid.dataset.id===c.videoId;
+ const html=`${c.videoId?(keepVid?'':`<video data-id="${esc(c.videoId)}" src="${blobUrl(esc(c.videoId))}" controls playsinline loop style="width:100%;max-height:46vh;background:#000;border-radius:10px"></video>`):'<p class="note">Video wasn’t stored for this clip; stills are below.</p>'}
+ <div class="frames">${(c.frames||[]).map((f,i)=>`<figure class="${i===ki&&an?'key':''}"><img alt="Frame ${i+1}" src="${blobUrl(esc(f.id))}"><figcaption>${esc(an?.phases?.find(x=>x.frame===i+1)?.phase||('Frame '+(i+1)))}</figcaption></figure>`).join('')}</div>
+ ${c.focus?`<p><b>Focus:</b> ${esc(c.focus)}</p>`:''}
+ <p class="note">${esc(statusL(c))}${an?'':' — tap Re-analyze to get feedback'}</p>
+ ${an?`<p>${esc(an.summary)}</p><ol class="fixes">${an.fixes.map(f=>`<li><div><b>${esc(f.title)}</b><br>${esc(f.why)}<br><span class="cue">“${esc(f.cue)}”</span></div></li>`).join('')}</ol>`:''}`;
+ if(keepVid){[...$('clipBody').children].forEach(ch=>{if(ch!==vid)ch.remove()});vid.insertAdjacentHTML('afterend',html)}else $('clipBody').innerHTML=html;
+ $('clipRe').disabled=S.busy.has(c.id)||!sample||!assets;$('clipRe').textContent=S.busy.has(c.id)?'Analyzing…':an?'Re-analyze':'Analyze';
+ $('clipDel').classList.toggle('hide',!assets);
+}
+$('clipDlg').addEventListener('close',()=>{CLIP=null;$('clipBody').innerHTML=''});
+$('clipSaveNotes').onclick=async()=>{const c=S.clips.find(x=>x.id===CLIP);if(!c)return;try{await db.doc('clips/'+c.id).update({notes:$('clipNotes').value});toast('Notes saved')}catch(e){toast('Couldn’t save notes')}};
+$('clipRe').onclick=()=>{if(CLIP&&sample)analyze(CLIP)};
+$('clipDel').onclick=async()=>{const c=S.clips.find(x=>x.id===CLIP);if(!c)return;if(!await ask('Delete this clip?','The video, stills and feedback from '+fdate(c.date)+' are removed for good.'))return;await deleteClip(c);$('clipDlg').close()};
+async function deleteClip(c){try{await db.doc('clips/'+c.id).delete();for(const id of [c.videoId,...(c.frames||[]).map(f=>f.id)].filter(Boolean))await assets.delete(id).catch(()=>{})}catch(e){toast('Couldn’t delete the clip')}}
+
+/* ---------- roster ---------- */
+let PARSED=[];
+function openRoster(){$('rosterText').value='';$('rosterPrev').innerHTML='';$('rosterMsg').textContent='';$('rosterAdd').disabled=true;PARSED=[];$('rosterPhotoLbl').classList.toggle('hide',!sample);$('rosterDlg').showModal()}
+const POS=/^(P|C|1B|2B|3B|SS|LF|CF|RF|DH|IF|OF|UT|INF|UTIL|RHP|LHP)([\/-].*)?$/i;
+function parseRoster(text){
+ let rows=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>(l.includes('\t')?l.split('\t'):l.split(/[,;]/)).map(c=>c.trim().replace(/^"|"$/g,'')));
+ let hdr=null;if(rows[0]&&rows[0].some(c=>/name|first|last|jersey|num|pos/i.test(c))&&!rows[0].some(c=>/^\d+$/.test(c)))hdr=rows.shift().map(c=>c.toLowerCase());
+ return rows.map(r=>{const o={name:'',number:'',position:'',bats:'',throws:''};
+  if(hdr){let f='',l='';hdr.forEach((h,i)=>{const v=r[i]||'';if(/first/.test(h))f=v;else if(/last/.test(h))l=v;else if(/name|player/.test(h))o.name=v;else if(/#|num|jersey|^no/.test(h))o.number=v.replace('#','');else if(/pos/.test(h))o.position=v.toUpperCase();else if(/b\/t|bats?\s*\/\s*throws?/.test(h)){const m=v.match(/([RLS])\s*\/\s*([RL])/i);if(m){o.bats=m[1].toUpperCase();o.throws=m[2].toUpperCase()}}else if(/bat/.test(h))o.bats=v.charAt(0).toUpperCase();else if(/throw/.test(h))o.throws=v.charAt(0).toUpperCase()});if(!o.name)o.name=(f+' '+l).trim()}
+  else if(r.length===1){const m=r[0].match(/^#?(\d{1,3})[\s.\-]+(.+?)(?:\s+((?:P|C|1B|2B|3B|SS|LF|CF|RF|DH|IF|OF|UT|INF)(?:\/\S+)?))?(?:\s+([RLS])\/([RL]))?$/i);if(m){o.number=m[1];o.name=m[2];o.position=(m[3]||'').toUpperCase();o.bats=(m[4]||'').toUpperCase();o.throws=(m[5]||'').toUpperCase()}else o.name=r[0]}
+  else for(const c of r){const bt=c.match(/^([RLS])\s*\/\s*([RL])$/i);if(bt){o.bats=bt[1].toUpperCase();o.throws=bt[2].toUpperCase()}else if(!o.number&&/^#?\d{1,3}$/.test(c))o.number=c.replace('#','');else if(!o.position&&POS.test(c))o.position=c.toUpperCase();else if(!o.name&&/[a-z]{2}/i.test(c))o.name=c}
+  return o}).filter(o=>o.name&&o.name.length<60);
+}
+function showParsed(){
+ const ex=new Set(S.players.map(p=>p.name.toLowerCase()));
+ $('rosterPrev').innerHTML=PARSED.length?`<table><thead><tr><th></th><th>#</th><th>Name</th><th>Pos</th><th>B/T</th></tr></thead><tbody>${PARSED.map((o,i)=>`<tr><td><input type="checkbox" data-i="${i}" ${ex.has(o.name.toLowerCase())?'':'checked'} aria-label="Add ${esc(o.name)}"></td><td>${esc(o.number)}</td><td>${esc(o.name)}${ex.has(o.name.toLowerCase())?' <span class="note">(already on roster)</span>':''}</td><td>${esc(o.position)}</td><td>${esc((o.bats||'–')+'/'+(o.throws||'–'))}</td></tr>`).join('')}</tbody></table>`:'';
+ $('rosterAdd').disabled=!PARSED.length;$('rosterMsg').textContent=PARSED.length?`${PARSED.length} players found. Untick anyone you don’t want.`:'No players found. Put one player per line.';
+}
+$('rosterParse').onclick=()=>{PARSED=parseRoster($('rosterText').value);showParsed()};
+$('rosterFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('rosterText').value=await f.text();PARSED=parseRoster($('rosterText').value);showParsed()};
+$('rosterPhoto').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!sample)return;$('rosterMsg').textContent='Reading the roster photo…';
+ try{const r=await sample.json('This image is a sports team roster. Reply with ONLY a JSON array, one object per player: {"number":"","name":"First Last","position":"","bats":"R|L|S|","throws":"R|L|"}. Leave unknown fields empty.',{images:[f],modelTier:'default'});
+  PARSED=arr(Array.isArray(r)?r:r?.players,o=>({name:str(o.name).trim(),number:str(o.number).replace('#',''),position:str(o.position).toUpperCase(),bats:str(o.bats).charAt(0).toUpperCase(),throws:str(o.throws).charAt(0).toUpperCase()})).filter(o=>o.name);
+  $('rosterText').value=PARSED.map(o=>[o.number,o.name,o.position,(o.bats||'')+'/'+(o.throws||'')].join(', ')).join('\n');showParsed()}
+ catch(err){$('rosterMsg').textContent='Couldn’t read that photo'+(err?.code?` (${err.code})`:'')+'. Try pasting the names instead.'}};
+$('rosterAdd').onclick=async()=>{
+ const pick=[...$('rosterPrev').querySelectorAll('input[data-i]:checked')].map(i=>PARSED[+i.dataset.i]);if(!pick.length)return;
+ $('rosterAdd').disabled=true;let n=0;
+ try{for(const o of pick){await db.collection('players').add({...o,bats:/^[RLS]$/.test(o.bats)?o.bats:'R',throws:/^[RL]$/.test(o.throws)?o.throws:'R',createdAt:new Date().toISOString()});n++}$('rosterDlg').close();toast(`Added ${n} players`)}
+ catch(e){toast(`Added ${n}; the rest didn’t save (${e?.code||'error'})`);$('rosterAdd').disabled=false}
+};
+
+/* ---------- player edit & settings ---------- */
+let EDIT=null;
+function openPlayer(p){EDIT=p.id;$('pName').value=p.name||'';$('pNum').value=p.number||'';$('pPos').value=p.position||'';$('pBats').value=p.bats||'R';$('pThrows').value=p.throws||'R';$('playerDlg').showModal()}
+$('pSave').onclick=async()=>{if(!$('pName').value.trim())return toast('Enter a name');try{await db.doc('players/'+EDIT).update({name:$('pName').value.trim(),number:$('pNum').value.trim(),position:$('pPos').value.trim().toUpperCase(),bats:$('pBats').value,throws:$('pThrows').value});$('playerDlg').close()}catch(e){toast('Couldn’t save')}};
+$('pDel').onclick=async()=>{const p=player(EDIT);if(!p)return;const cs=clipsOf(p.id);if(!await ask(`Remove ${p.name}?`,cs.length?`Their ${cs.length} clips and feedback are deleted too.`:'','Remove'))return;$('playerDlg').close();for(const c of cs)await deleteClip(c);await db.doc('players/'+p.id).delete().catch(()=>toast('Couldn’t remove'));S.view='roster';$('main').innerHTML='';render()};
+$('settingsBtn').onclick=()=>{const s=S.settings;$('sTeam').value=s.team||'';$('sCoach').value=s.coach||'';$('sSport').value=s.sport||'baseball';$('sLevel').value=s.level||'High school';$('setDlg').showModal()};
+$('sSave').onclick=async()=>{if(!db)return $('setDlg').close();try{await db.doc('settings/team').set({team:$('sTeam').value.trim(),coach:$('sCoach').value.trim(),sport:$('sSport').value,level:$('sLevel').value});$('setDlg').close()}catch(e){toast('Couldn’t save settings')}};
+
+/* ---------- PDF ---------- */
+let pdfLib=null;
+function loadPdf(){return pdfLib||=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>res(window.jspdf.jsPDF);s.onerror=()=>{pdfLib=null;rej(new Error('PDF library didn’t load'))};document.head.append(s)})}
+async function stillData(c,mode,maxW=700){const cv=document.createElement('canvas');await drawStill(cv,c,mode,maxW);return{d:cv.toDataURL('image/jpeg',.85),w:cv.width,h:cv.height}}
+async function frameData(id,maxW=360){const img=await loadImg(id);const sc=Math.min(1,maxW/img.naturalWidth);const cv=document.createElement('canvas');cv.width=img.naturalWidth*sc;cv.height=img.naturalHeight*sc;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);return{d:cv.toDataURL('image/jpeg',.82),w:cv.width,h:cv.height}}
+const RGB={clay:[185,70,31],grass:[29,90,54],ink:[20,32,42],muted:[86,98,108],now:[255,122,61],goal:[22,170,110],card:[242,245,246]};
+async function addReport(doc,p,cat,A,B,first){
+ if(!first)doc.addPage();
+ const W=612,M=36,CW=W-2*M,an=B.analysis;let y=0;
+ const col=(k,f='Text')=>doc['set'+f+'Color'](...RGB[k]);
+ const need=h=>{if(y+h>760){doc.addPage();y=M}};
+ const para=(t,size=10.5,w=CW,x=M,style='normal',color='ink')=>{doc.setFont('helvetica',style);doc.setFontSize(size);col(color);const L=doc.splitTextToSize(String(t||''),w);need(L.length*size*1.25);doc.text(L,x,y+size);y+=L.length*size*1.25;return L.length*size*1.25};
+ col('grass','Fill');doc.rect(0,0,W,78,'F');
+ doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(24);doc.text(`${p.number?'#'+p.number+'  ':''}${p.name}`,M,38);
+ doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text([S.settings.team,p.position,S.settings.coach&&('Coach '+S.settings.coach)].filter(Boolean).join('  ·  '),M,58);
+ doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(`${catL(cat)} report`,W-M,36,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(fdate(B.date),W-M,54,{align:'right'});
+ y=94;para(an.summary,11);y+=8;
+ const panels=[];if(A)panels.push({c:A,mode:'now',cap:'EARLIER · '+fdate(A.date)});panels.push({c:B,mode:'now',cap:'NOW · '+fdate(B.date)});panels.push({c:B,mode:'target',cap:'TARGET POSITION'});
+ const gap=10,pw=(CW-gap*(panels.length-1))/panels.length,ph=A?250:300;
+ const imgs=await Promise.all(panels.map(x=>stillData(x.c,x.mode)));
+ need(ph+30);
+ panels.forEach((x,i)=>{const X=M+i*(pw+gap);doc.setFont('helvetica','bold');doc.setFontSize(9);col(x.mode==='target'?'goal':i===0&&A?'muted':'clay');doc.text(x.cap,X,y+9);
+  const im=imgs[i],s=Math.min(pw/im.w,ph/im.h),w=im.w*s,h=im.h*s;col('ink','Fill');doc.rect(X,y+14,pw,ph,'F');doc.addImage(im.d,'JPEG',X+(pw-w)/2,y+14+(ph-h)/2,w,h)});
+ y+=ph+20;doc.setFontSize(8.5);doc.setFont('helvetica','normal');col('now','Fill');doc.rect(M,y,14,3,'F');col('muted');doc.text('Current position',M+18,y+4);col('goal','Fill');doc.rect(M+100,y,14,3,'F');doc.text('Target position   ·   numbered dots match the fixes below',M+118,y+4);y+=16;
+ const pr=an.progress;
+ if(pr&&(pr.improved.length||pr.still_working.length||pr.new_issues.length)){
+  need(70);doc.setFont('helvetica','bold');doc.setFontSize(13);col('clay');doc.text('Since last clip: '+({better:'Getting better',same:'About the same',worse:'Slipped back'}[pr.trend]||pr.trend),M,y+12);y+=20;
+  const cols=[['Improved',pr.improved],['Still working on',pr.still_working],['New to watch',pr.new_issues]].filter(c=>c[1].length);const cw=(CW-12*(cols.length-1))/cols.length;let mh=0;const y0=y;
+  cols.forEach(([t,l],i)=>{y=y0;const X=M+i*(cw+12);doc.setFont('helvetica','bold');doc.setFontSize(10);col('ink');doc.text(t,X,y+10);y+=14;l.forEach(s=>para('• '+s,9.5,cw,X));mh=Math.max(mh,y-y0)});y=y0+mh+8;
+ }
+ need(100);doc.setFont('helvetica','bold');doc.setFontSize(15);col('ink');doc.text('Fix these first',M,y+14);y+=22;
+ an.fixes.forEach((f,i)=>{need(50);col('now','Fill');doc.circle(M+9,y+8,9,'F');doc.setFont('helvetica','bold');doc.setFontSize(11);col('ink');doc.text(String(i+1),M+9,y+12,{align:'center'});
+  const x=M+26,w=CW-26;doc.text(f.title,x,y+11);y+=15;para(f.why,10,w,x);doc.setFont('helvetica','bold');doc.setFontSize(10);col('clay');doc.text('Cue: “'+f.cue+'”',x,y+10);y+=18});
+ if(Object.keys(an.ratings||{}).length){need(30+Object.keys(an.ratings).length*16);doc.setFont('helvetica','bold');doc.setFontSize(15);col('ink');doc.text('Mechanics ratings'+(A?'  (grey = earlier)':''),M,y+14);y+=24;
+  for(const [k,v] of Object.entries(an.ratings)){doc.setFont('helvetica','normal');doc.setFontSize(10);col('ink');doc.text(k,M,y+8);const X=M+140,bw=CW-180;col('card','Fill');doc.rect(X,y,bw,9,'F');const av=A?.analysis?.ratings?.[k];if(av!=null){doc.setFillColor(170,178,184);doc.rect(X,y+6,bw*av/10,3,'F')}col('clay','Fill');doc.rect(X,y,bw*v/10,5,'F');doc.text(v+'/10'+(av!=null?` (${av})`:''),X+bw+6,y+8);y+=16}y+=6}
+ need(120);doc.setFont('helvetica','bold');doc.setFontSize(15);col('ink');doc.text('Drills',M,y+14);y+=22;
+ an.drills.forEach(d=>{need(60);doc.setFont('helvetica','bold');doc.setFontSize(11.5);col('grass');doc.text(d.name+(d.reps?'  —  '+d.reps:''),M,y+11);y+=15;para(d.setup,10);if(d.fixes)para('Fixes: '+d.fixes,9,CW,M,'italic','muted');doc.setFont('helvetica','bold');doc.setFontSize(10);col('clay');doc.text('Cue: “'+d.cue+'”',M,y+10);y+=18});
+ need(110);doc.setFont('helvetica','bold');doc.setFontSize(15);col('ink');doc.text('Four-week plan',M,y+14);y+=24;
+ {const n=an.plan.length||1,cw=(CW-10*(n-1))/n,y0=y;let mh=0;an.plan.forEach((w,i)=>{y=y0;const X=M+i*(cw+10);col('grass','Fill');doc.rect(X,y,cw,4,'F');y+=8;para('Week '+w.week+': '+w.focus,10,cw,X,'bold');para(w.work,9.5,cw,X);mh=Math.max(mh,y-y0)});y=y0+mh+10}
+ if(A){const rows=matchFrames(A,B).filter(r=>r.a).slice(0,6);if(rows.length){
+  const fr=await Promise.all(rows.flatMap(r=>[frameData(r.a.id),frameData(r.b.id)]));
+  const cols=Math.min(3,rows.length),cw=(CW-14*(cols-1))/cols,iw=(cw-4)/2,ih=iw*1.45;
+  need(40+ih);doc.setFont('helvetica','bold');doc.setFontSize(15);col('ink');doc.text('Matched frames: earlier (left) vs now (right)',M,y+14);y+=24;
+  rows.forEach((r,i)=>{if(i&&i%cols===0)y+=ih+22;need(ih+22);const X=M+(i%cols)*(cw+14);doc.setFont('helvetica','bold');doc.setFontSize(9.5);col('ink');doc.text(r.phase,X,y+9);
+   [fr[i*2],fr[i*2+1]].forEach((im,j)=>{const bx=X+j*(iw+4),s=Math.min(iw/im.w,ih/im.h),w=im.w*s,h=im.h*s;col('ink','Fill');doc.rect(bx,y+13,iw,ih,'F');doc.addImage(im.d,'JPEG',bx+(iw-w)/2,y+13+(ih-h)/2,w,h)})});
+  y+=ih+22}}
+ const pages=doc.getNumberOfPages();doc.setPage(pages);doc.setFont('helvetica','normal');doc.setFontSize(8);col('muted');doc.text(`Film Room · ${p.name} · ${catL(cat)} · printed ${fdate(today())}`,M,780);
+}
+async function savePdf(doc,name){
+ if(!downloads){toast('Saving files isn’t available in this view. Open the page in claude.ai on a computer.',6000);return}
+ try{await downloads.save({filename:name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.pdf',data:doc.output('blob')});toast('PDF saved — open it to print')}
+ catch(e){if(e?.code!=='declined')toast('PDF wasn’t saved ('+(e?.code||'error')+')')}
+}
+async function playerPdf(p,cat,A,B){
+ const b=$('pdfBtn');b.disabled=true;b.textContent='Building PDF…';
+ try{const JP=await loadPdf();const doc=new JP({unit:'pt',format:'letter'});await addReport(doc,p,cat,A,B,true);await savePdf(doc,`${p.name} ${catL(cat)} ${B.date}`)}
+ catch(e){toast(e?.message||'Couldn’t build the PDF')}finally{b.disabled=false;b.textContent='Infographic PDF'}
+}
+async function teamPdf(){
+ const jobs=[];for(const p of sortPlayers(S.players))for(const c of CATS){const d=clipsOf(p.id,c.k).filter(x=>x.analysis);if(d.length)jobs.push([p,c.k,d.length>1?d[0]:null,d[d.length-1]])}
+ if(!jobs.length)return toast('No analyzed clips yet');
+ const b=$('teamPdf');b.disabled=true;
+ try{const JP=await loadPdf();const doc=new JP({unit:'pt',format:'letter'});for(const [i,j] of jobs.entries()){b.textContent=`Building ${i+1}/${jobs.length}…`;await addReport(doc,...j,i===0)}await savePdf(doc,`${S.settings.team||'Team'} reports ${today()}`)}
+ catch(e){toast(e?.message||'Couldn’t build the PDF')}finally{b.disabled=false;b.textContent='Team PDF'}
+}
+
+addEventListener('claude:export',e=>e.detail?.setRows?.('#rosterList',sortPlayers(S.players).map(p=>({Number:p.number,Name:p.name,Position:p.position,Pitching:clipsOf(p.id,'pitching').length,Hitting:clipsOf(p.id,'hitting').length,Defense:clipsOf(p.id,'defense').length}))));
+render();boot();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#rosterText,#newFocus,#clipNotes,#sTeam,#sCoach').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
