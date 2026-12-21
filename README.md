@@ -4,14 +4,22 @@ A coaching app for baseball and fastpitch softball. Record or drop a 2–10 seco
 
 ## Using it
 
-The app is a single page, `index.html`. It runs as a Claude artifact, which provides:
+`index.html` runs in two ways and picks the right one on its own.
 
-- **Saved data** (`db`): players, clips and feedback, kept in sync between phone and computer
-- **File storage** (`assets`): clip videos and still frames
-- **Claude** (`sample` with images): analysis of the still frames
-- **Downloads**: saving the PDF reports
+### Inside Claude (as a Claude artifact)
 
-Outside Claude the page still loads, but it can't save, analyze or download anything.
+Open the Film Room artifact while signed in to Claude. Players, clips and feedback are saved with your Claude account and stay in sync between your phone and computer. Feedback uses your Claude plan; no API key needed.
+
+### On its own (any web host, or opened from your computer)
+
+Host the folder anywhere that serves static files, for example GitHub Pages (Settings → Pages → Deploy from branch → `main`). On your phone, use "Add to Home Screen" for one-tap access.
+
+- **Saving:** players, clips and feedback are saved in that browser on that device (IndexedDB). Nothing is uploaded anywhere.
+- **Feedback:** add a Claude API key in **Team settings** (get one at console.anthropic.com). The key stays in that browser and is sent only to Anthropic's API. Each analysis is billed to that API account (Claude Opus 5.5).
+- **Moving between devices:** in Team settings, **Back up all data** saves one `.json` file. **Restore from backup** on the other device adds everything to it. Data doesn't sync on its own in this mode.
+- **PDFs** download straight to the device.
+
+Opening `index.html` by double-clicking it also works, but browsers treat local files strictly, so hosting it (GitHub Pages, or `python3 -m http.server` in this folder) is more reliable.
 
 ## Features
 

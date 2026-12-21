@@ -195,7 +195,13 @@ th,td{text-align:start;padding:6px;border-bottom:1px solid var(--line)}
    <label>Sport<select id="sSport"><option value="baseball">Baseball</option><option value="softball">Fastpitch softball</option></select></label>
    <label>Level<select id="sLevel"><option>Youth (8–12)</option><option>Middle school</option><option selected>High school</option><option>College</option><option>Adult</option></select></label>
   </div>
-  <p class="note">Open this same page on your phone and your computer while signed in to Claude: players, clips and feedback stay in sync, so you can record on the field and print from your desk.</p>
+  <p class="note" id="syncNote">Open this same page on your phone and your computer while signed in to Claude: players, clips and feedback stay in sync, so you can record on the field and print from your desk.</p>
+  <div id="localBox" class="hide">
+   <label>Claude API key<input type="password" id="sKey" autocomplete="off" placeholder="sk-ant-…"></label>
+   <p class="note">Needed for feedback when this page runs outside Claude. Get one at console.anthropic.com. It stays in this browser only and is sent only to Anthropic.</p>
+   <p class="note">Outside Claude, players and clips are saved on this device. To move them to another phone or computer, back up here and restore there.</p>
+   <div class="toolbar"><button class="btn" id="bkBtn" type="button">Back up all data</button><label class="btn">Restore from backup<input type="file" id="rsIn" accept=".json,application/json" class="hide"></label></div>
+  </div>
  </div>
  <div class="df"><button class="btn pri" id="sSave" type="button">Save</button></div>
 </dialog>
@@ -222,7 +228,8 @@ const pdate=s=>{const [y,m,d]=String(s||today()).split('-').map(Number);return n
 const fdate=s=>pdate(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 const sdate=s=>pdate(s).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d};
-const blobUrl=id=>'/_blob/'+id;
+let LOCAL=false,LB=null;const URLS=new Map();
+const blobUrl=id=>LOCAL?(URLS.get(id)||''):'/_blob/'+id;
 const catL=k=>CATS.find(c=>c.k===k)?.l||k;
 
 let db=null,assets=null,sample=null,downloads=null;
@@ -241,17 +248,21 @@ const sortPlayers=a=>a.slice().sort((x,y)=>(parseInt(x.number)||999)-(parseInt(y
 
 async function boot(){
  const C=window.claude;
- if(!C){banner('Open this page in Claude to save players and clips.');render();return}
+ if(!C){
+  try{LB=await localBackend();LOCAL=true;({db,assets,sample,downloads}=LB)}
+  catch(e){banner('This browser won’t let the page save data (private browsing can block it). Open it in a normal window.');render();return}
+ }
  const t=setTimeout(()=>{if(!S.loaded)banner('Your saved data can’t be reached yet. Check your connection; it will load on its own.')},10000);
- [db,assets,sample,downloads]=await Promise.all(['db','assets','sample','downloads'].map(n=>C.use(n).catch(()=>null)));
+ if(!LOCAL)[db,assets,sample,downloads]=await Promise.all(['db','assets','sample','downloads'].map(n=>C.use(n).catch(()=>null)));
  if(!db){clearTimeout(t);banner('Sign in to Claude to save players and clips.');render();return}
  const onErr=e=>{clearTimeout(t);banner('Saved data stopped syncing ('+(e?.code||'error')+'). Reload the page to reconnect.')};
  let got={p:0,c:0};
- const ready=()=>{if(got.p&&got.c&&!S.loaded){S.loaded=true;clearTimeout(t);banner(assets?'':'View only: you can see feedback but not record. Ask the owner to make you an Editor.')}};
+ const ready=()=>{if(got.p&&got.c&&!S.loaded){S.loaded=true;clearTimeout(t);keyBanner()}};
  db.collection('players').onSnapshot(s=>{S.players=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){got.p=1;ready()}render()},onErr);
  db.collection('clips').onSnapshot(s=>{S.clips=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){got.c=1;ready()}render();refreshClipDlg()},onErr);
  db.doc('settings/team').onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};paintHeader();render()},()=>{});
 }
+function keyBanner(){banner(LOCAL?(getKey()?'':'Saved on this device. Add a Claude API key in Team settings to get feedback on clips.'):assets?'':'View only: you can see feedback but not record. Ask the owner to make you an Editor.')}
 function paintHeader(){
  const s=S.settings;$('teamName').firstChild.textContent=s.team||'Film Room';
  $('teamSub').textContent=[s.sport==='softball'?'Fastpitch softball':'Baseball',s.level,s.coach&&('Coach '+s.coach)].filter(Boolean).join(' · ')||'Player mechanics tracker';
@@ -397,8 +408,8 @@ $('newSave').onclick=async()=>{
   let videoId=null,vidNote='';
   try{
    let vb=N.file;const ok=/^video\/(mp4|webm)$/.test(vb.type);
-   if(!ok||vb.size>30*1048576||N.dur>10.5){set(1,'run','Save video and stills (converting video…)');vb=await transcode(N.url,start,end)}
-   const r=await assets.upload(vb,{type:vb.type.split(';')[0]});videoId=r.id;
+   if((!LOCAL&&(!ok||vb.size>30*1048576))||N.dur>10.5){set(1,'run','Save video and stills (converting video…)');vb=await transcode(N.url,start,end)}
+   const r=await assets.upload(vb,LOCAL?{}:{type:vb.type.split(';')[0]});videoId=r.id;
   }catch(e){vidNote=' (video couldn’t be stored on this device; stills saved)'}
   clipRef=db.collection('clips').doc();
   await clipRef.set({playerId:pid,category:cat,date,focus,frames:frameIds,videoId,notes:'',status:'pending',createdAt:new Date().toISOString(),duration:+(end-start).toFixed(1)});
@@ -433,6 +444,65 @@ async function transcode(url,start,end){
  await new Promise(res=>{const tick=()=>{g.drawImage(v,0,0,c.width,c.height);if(v.ended||v.currentTime>=end)return res();requestAnimationFrame(tick)};tick()});
  v.pause();await new Promise(r=>{rec.onstop=r;rec.stop()});
  const b=new Blob(chunks,{type:mime.split(';')[0]});if(b.size<1000)throw new Error('empty');return b;
+}
+
+/* ---------- standalone mode (outside Claude) ---------- */
+const KEY='filmroom.apikey';
+function getKey(){try{return localStorage.getItem(KEY)||''}catch{return''}}
+function setKey(v){try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch{}}
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const reqP=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+function openIdb(){const r=indexedDB.open('film-room',1);r.onupgradeneeded=()=>{r.result.createObjectStore('docs');r.result.createObjectStore('blobs')};return reqP(r)}
+const store=(D,n,m='readonly')=>D.transaction(n,m).objectStore(n);
+async function readAll(D,n){const st=store(D,n);const [k,v]=await Promise.all([reqP(st.getAllKeys()),reqP(st.getAll())]);return k.map((x,i)=>[x,v[i]])}
+const toB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+async function localBackend(){
+ const D=await openIdb();navigator.storage?.persist?.().catch(()=>{});
+ const docs=new Map(await readAll(D,'docs'));
+ for(const [k,b] of await readAll(D,'blobs'))URLS.set(k,URL.createObjectURL(b));
+ const subs=new Set(),emit=()=>subs.forEach(f=>f());
+ const snap=(p,d)=>({id:p.split('/').pop(),exists:d!==undefined,data:()=>d,metadata:{fromCache:false,hasPendingWrites:false}});
+ const put=async(p,d)=>{if(d===undefined){await reqP(store(D,'docs','readwrite').delete(p));docs.delete(p)}else{d=JSON.parse(JSON.stringify(d));await reqP(store(D,'docs','readwrite').put(d,p));docs.set(p,d)}emit()};
+ const doc=p=>({id:p.split('/').pop(),path:p,get:async()=>snap(p,docs.get(p)),set:d=>put(p,d),
+  update:async d=>{if(!docs.has(p))throw{code:'invalid_argument'};await put(p,{...docs.get(p),...d})},delete:()=>put(p,undefined),
+  onSnapshot:cb=>{const f=()=>cb(snap(p,docs.get(p)));subs.add(f);setTimeout(f);return()=>subs.delete(f)}});
+ const col=c=>({path:c,doc:id=>doc(c+'/'+(id||rid())),add:async d=>{const r=doc(c+'/'+rid());await r.set(d);return r},
+  onSnapshot:cb=>{const n=c.split('/').length+1,f=()=>cb({docs:[...docs].filter(([k])=>k.startsWith(c+'/')&&k.split('/').length===n).map(([k,v])=>snap(k,v)),metadata:{fromCache:false,hasPendingWrites:false}});subs.add(f);setTimeout(f);return()=>subs.delete(f)}});
+ const putBlob=async(id,b)=>{await reqP(store(D,'blobs','readwrite').put(b,id));if(URLS.has(id))URL.revokeObjectURL(URLS.get(id));URLS.set(id,URL.createObjectURL(b))};
+ const assets={upload:async(b,o)=>{const id=rid();const blob=o?.type&&b.type!==o.type?new Blob([b],{type:o.type}):b;await putBlob(id,blob);return{id,url:URLS.get(id),sizeBytes:blob.size,contentType:blob.type}},
+  delete:async id=>{await reqP(store(D,'blobs','readwrite').delete(id));if(URLS.has(id)){URL.revokeObjectURL(URLS.get(id));URLS.delete(id)}return{deleted:true}}};
+ const downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:'saved'}}};
+ const backup=async()=>{const blobs={};for(const [k,b] of await readAll(D,'blobs'))blobs[k]={type:b.type,data:await toB64(b)};return new Blob([JSON.stringify({app:'film-room',version:1,docs:Object.fromEntries(docs),blobs})],{type:'application/json'})};
+ const restore=async f=>{const j=JSON.parse(await f.text());if(j?.app!=='film-room'||typeof j.docs!=='object')throw new Error('not a backup');let nb=0,nd=0;
+  for(const [k,v] of Object.entries(j.blobs||{})){const bin=atob(v.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);await putBlob(k,new Blob([u],{type:v.type||''}));nb++}
+  for(const [k,v] of Object.entries(j.docs)){if(/^(players|clips|settings)\/[\w.-]+$/.test(k)&&v&&typeof v==='object'){await reqP(store(D,'docs','readwrite').put(v,k));docs.set(k,v);nd++}}
+  imgCache.clear();emit();return{docs:nd,blobs:nb}};
+ return{db:{doc,collection:col},assets,downloads,sample:localSample(),backup,restore};
+}
+// Claude feedback outside the artifact: the Anthropic TypeScript SDK in the browser, with the coach's own API key.
+let sdkP=null;
+// vendor/anthropic-sdk.mjs is the SDK bundled for browsers (see vendor/README.md); the CDN copy is the backup.
+const loadSdk=()=>sdkP||=import('./vendor/anthropic-sdk.mjs').catch(()=>import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm')).then(m=>m.default||m.Anthropic).catch(()=>{sdkP=null;throw{code:'sdk_load'}});
+async function forClaude(b){
+ if(/^image\/(jpeg|png|webp|gif)$/.test(b.type)&&b.size<3.5e6)return b;
+ const im=await createImageBitmap(b),sc=Math.min(1,1568/Math.max(im.width,im.height)),c=document.createElement('canvas');
+ c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+}
+function parseLoose(t){const f=t.match(/```(?:json)?\s*([\s\S]*?)```/),s=f?f[1]:t;try{return JSON.parse(s)}catch{}const a=s.search(/[\[{]/),b=Math.max(s.lastIndexOf('}'),s.lastIndexOf(']'));if(a>=0&&b>a)try{return JSON.parse(s.slice(a,b+1))}catch{}throw{code:'invalid_json'}}
+function localSample(){
+ const json=async(prompt,o={})=>{
+  const apiKey=getKey();if(!apiKey)throw{code:'no_key'};
+  const Anthropic=await loadSdk();
+  const client=new Anthropic({apiKey,dangerouslyAllowBrowser:true});
+  const content=[];for(const b of [].concat(o.images?[...o.images]:[])){const j=await forClaude(b);content.push({type:'image',source:{type:'base64',media_type:j.type,data:await toB64(j)}})}
+  content.push({type:'text',text:prompt});
+  let r;
+  try{r=await client.beta.messages.create({model:'claude-opus-5-5',max_tokens:16000,output_config:{effort:'medium'},betas:['server-side-fallback-2026-07-01'],fallbacks:'default',messages:[{role:'user',content}]})}
+  catch(e){const st=e?.status;throw{code:st===401||st===403?'bad_key':st===429?'rate_limited':st===400?'invalid_request':'upstream_error',message:e?.message}}
+  if(r.stop_reason==='refusal')throw{code:'refused'};
+  return parseLoose(r.content.filter(b=>b.type==='text').map(b=>b.text).join(''));
+ };
+ return{json,limits:async()=>({images:{maxCount:20}})};
 }
 
 /* ---------- analysis ---------- */
@@ -490,7 +560,7 @@ Give 2-4 fixes (most important first), 3-4 drills, 4 plan weeks, one phase entry
   await db.doc('clips/'+clipId).update({analysis:an,status:'done',analyzedAt:new Date().toISOString()});
   return true;
  }catch(e){
-  const msg={not_granted:'Claude wasn’t allowed for this page.',rate_limited:'Claude usage limit reached; try again later.',images_unavailable:'This view can’t send pictures to Claude.',invalid_json:'The answer came back garbled; try Re-analyze.',refused:'Claude declined to analyze these frames.'}[e?.code]||('Analysis failed'+(e?.code?` (${e.code})`:''));
+  const msg={no_key:'Add your Claude API key in Team settings to get feedback.',bad_key:'Your Claude API key was rejected. Check it in Team settings.',sdk_load:'Couldn’t reach Claude. Check your internet connection.',not_granted:'Claude wasn’t allowed for this page.',rate_limited:'Claude usage limit reached; try again later.',images_unavailable:'This view can’t send pictures to Claude.',invalid_json:'The answer came back garbled; try Re-analyze.',refused:'Claude declined to analyze these frames.'}[e?.code]||('Analysis failed'+(e?.code?` (${e.code})`:''));
   toast(msg,6000);await db.doc('clips/'+clipId).update({status:'error'}).catch(()=>{});return false;
  }finally{S.busy.delete(clipId);render();refreshClipDlg()}
 }
@@ -555,8 +625,10 @@ let EDIT=null;
 function openPlayer(p){EDIT=p.id;$('pName').value=p.name||'';$('pNum').value=p.number||'';$('pPos').value=p.position||'';$('pBats').value=p.bats||'R';$('pThrows').value=p.throws||'R';$('playerDlg').showModal()}
 $('pSave').onclick=async()=>{if(!$('pName').value.trim())return toast('Enter a name');try{await db.doc('players/'+EDIT).update({name:$('pName').value.trim(),number:$('pNum').value.trim(),position:$('pPos').value.trim().toUpperCase(),bats:$('pBats').value,throws:$('pThrows').value});$('playerDlg').close()}catch(e){toast('Couldn’t save')}};
 $('pDel').onclick=async()=>{const p=player(EDIT);if(!p)return;const cs=clipsOf(p.id);if(!await ask(`Remove ${p.name}?`,cs.length?`Their ${cs.length} clips and feedback are deleted too.`:'','Remove'))return;$('playerDlg').close();for(const c of cs)await deleteClip(c);await db.doc('players/'+p.id).delete().catch(()=>toast('Couldn’t remove'));S.view='roster';$('main').innerHTML='';render()};
-$('settingsBtn').onclick=()=>{const s=S.settings;$('sTeam').value=s.team||'';$('sCoach').value=s.coach||'';$('sSport').value=s.sport||'baseball';$('sLevel').value=s.level||'High school';$('setDlg').showModal()};
-$('sSave').onclick=async()=>{if(!db)return $('setDlg').close();try{await db.doc('settings/team').set({team:$('sTeam').value.trim(),coach:$('sCoach').value.trim(),sport:$('sSport').value,level:$('sLevel').value});$('setDlg').close()}catch(e){toast('Couldn’t save settings')}};
+$('settingsBtn').onclick=()=>{const s=S.settings;$('sTeam').value=s.team||'';$('sCoach').value=s.coach||'';$('sSport').value=s.sport||'baseball';$('sLevel').value=s.level||'High school';$('localBox').classList.toggle('hide',!LOCAL);$('syncNote').classList.toggle('hide',LOCAL);if(LOCAL)$('sKey').value=getKey();$('setDlg').showModal()};
+$('bkBtn').onclick=async()=>{const b=$('bkBtn');b.disabled=true;b.textContent='Packing…';try{const blob=await LB.backup();await downloads.save({filename:`film-room-backup-${today()}.json`,data:blob});toast('Backup saved')}catch(e){toast('Backup failed')}finally{b.disabled=false;b.textContent='Back up all data'}};
+$('rsIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!await ask('Restore this backup?','Players and clips from the file are added to this device. Ones already here with the same ID are replaced.','Restore'))return;try{const n=await LB.restore(f);toast(`Restored ${n.docs} records and ${n.blobs} videos/stills`);$('setDlg').close()}catch(err){toast('That file isn’t a Film Room backup')}};
+$('sSave').onclick=async()=>{if(LOCAL){setKey($('sKey').value.trim());keyBanner()}if(!db)return $('setDlg').close();try{await db.doc('settings/team').set({team:$('sTeam').value.trim(),coach:$('sCoach').value.trim(),sport:$('sSport').value,level:$('sLevel').value});$('setDlg').close()}catch(e){toast('Couldn’t save settings')}};
 
 /* ---------- PDF ---------- */
 let pdfLib=null;
