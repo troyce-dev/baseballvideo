@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Film Room</title>
-<meta name="claude:search" content="A coaching film room for baseball and softball: load a team roster, record or drop a short 2 to 10 second clip for each player under pitching, hitting or defense, and get feedback on mechanics. Weekly clips are compared side by side with matched still frames, a target-position overlay, drills and a four-week plan, and it exports a printable infographic PDF. Works like a video analysis and player development tracker.">
+<meta name="claude:search" content="A coaching film room for baseball and softball with several teams and levels. Pick a team, pick a player, and see dated video clips with feedback on what to work on, target-position overlays, drills and printable PDFs. A Tryouts tab holds a group of candidates and gives each one hitting, pitching and fielding grades out of 100 percent in a sortable table. Works like a video analysis, player development and tryout evaluation tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -124,7 +124,26 @@ th,td{text-align:start;padding:6px;border-bottom:1px solid var(--line)}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .hide{display:none!important}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:50;max-width:90vw}
-@media(max-width:640px){.trio{grid-template-columns:repeat(2,minmax(0,1fr))}.trio figure:first-child{grid-column:1/-1}.rec{grid-template-columns:1fr}.drop{display:none}.prow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prow b{grid-column:1/-1}.row2{grid-template-columns:1fr}}
+nav.main{background:var(--grass);color:#fff}nav.main .wrap{display:flex;gap:6px}
+nav.main button{min-height:48px;padding:8px 20px;border:0;border-radius:12px 12px 0 0;background:rgba(255,255,255,.14);color:#fff;font:700 21px "Barlow Condensed"}
+nav.main button[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.btns{display:grid;gap:8px;align-content:center}
+.vids{display:grid;gap:10px}
+.vid{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;border:1px solid var(--line);border-radius:14px;padding:8px;background:var(--bg);width:100%}
+.vid img{width:84px;height:84px;object-fit:cover;border-radius:8px;background:#000;display:block}
+.vid b{display:block}.vid .note{display:block}
+.pct{font:700 26px "Barlow Condensed";white-space:nowrap}
+.try th button{border:0;background:none;padding:8px 0;font:600 14px Barlow;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.try td{padding:6px 4px;vertical-align:middle}.try .who{border:0;background:none;text-align:start;padding:6px 0;font-weight:600;min-height:44px;width:100%}
+.cell{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;min-width:52px;padding:2px 6px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:700 19px/1.1 "Barlow Condensed";cursor:pointer;color:var(--ink)}
+.cell small{font:500 13px/1.1 Barlow;color:var(--muted)}
+.cell.film{border-style:dashed;background:transparent;color:var(--clay);font:600 14px Barlow}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.guide{margin:0;padding-left:20px;display:grid;gap:8px}
+.off{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+#main{padding-top:16px}
+@media(max-width:640px){header.top .wrap{flex-wrap:wrap}header.top svg{display:none}header.top h1{flex:1 0 100%}header.top .btn{flex:1}.phead{flex-wrap:wrap}.vid{grid-template-columns:64px minmax(0,1fr) auto}.vid img{width:64px;height:64px}.tabs button{font-size:18px}.trio{grid-template-columns:repeat(2,minmax(0,1fr))}.trio figure:first-child{grid-column:1/-1}.rec{grid-template-columns:1fr}.drop{display:none}.prow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prow b{grid-column:1/-1}.row2{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -132,8 +151,10 @@ th,td{text-align:start;padding:6px;border-bottom:1px solid var(--line)}
 <header class="top"><div class="wrap">
  <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4 40 22 22 40 4 22Z" fill="none" stroke="#fff" stroke-width="2.5"/><rect x="19" y="36" width="6" height="6" fill="#fff"/><circle cx="22" cy="22" r="3.5" fill="#e66a3c"/></svg>
  <h1 id="teamName">Film Room<small id="teamSub">Player mechanics tracker</small></h1>
- <button class="btn" id="settingsBtn" type="button">Team settings</button>
+ <button class="btn" id="guideBtn" type="button">How to film</button><button class="btn" id="settingsBtn" type="button">Settings</button>
 </div></header>
+<nav class="main"><div class="wrap"><button type="button" id="navTeams" aria-current="page">Teams</button><button type="button" id="navTry">Tryouts</button></div></nav>
+<input type="file" id="recCam" class="off" accept="video/*" capture="environment" tabindex="-1" aria-label="Record a video"><input type="file" id="recLib" class="off" accept="video/*" tabindex="-1" aria-label="Choose a video">
 <div class="wrap"><div class="banner" id="banner" role="status">Connecting to your team's saved data…</div></div>
 <main class="wrap" id="main"></main>
 
@@ -144,10 +165,12 @@ th,td{text-align:start;padding:6px;border-bottom:1px solid var(--line)}
   <p class="note" id="pvInfo"></p>
   <div id="winBox" class="hide"><label>Clip is longer than 10 s. Start of the 10 s to keep: <span id="winLbl"></span><input type="range" id="winStart" min="0" max="0" step="0.1" value="0"></label></div>
   <div class="row2">
-   <label>Category<select id="newCat"><option value="pitching">Pitching</option><option value="hitting">Hitting</option><option value="defense">Defense</option></select></label>
+   <label>Category<select id="newCat"><option value="pitching">Pitching</option><option value="hitting">Hitting</option><option value="defense">Fielding</option></select></label>
    <label>Date<input type="date" id="newDate"></label>
   </div>
-  <label>What to look at (optional)<input type="text" id="newFocus" placeholder="Curveball, off the tee, backhand…"></label>
+  <div><button class="btn" id="markBtn" type="button">Mark the key moment</button> <span class="note" id="markLbl"></span></div>
+  <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="newSlow" style="width:22px;height:22px">This is a slow-motion video</label>
+  <label>What to look at, or which player if several are in view (optional)<input type="text" id="newFocus" placeholder="Curveball, off the tee, backhand…"></label>
   <ul class="steps hide" id="newSteps"></ul>
  </div>
  <div class="df"><button class="btn" data-close type="button">Cancel</button><button class="btn pri" id="newSave" type="button">Save &amp; analyze</button></div>
@@ -161,7 +184,7 @@ th,td{text-align:start;padding:6px;border-bottom:1px solid var(--line)}
 </dialog>
 
 <dialog id="rosterDlg">
- <div class="dh"><h2>Add players</h2><button class="btn ghost" data-close type="button">Close</button></div>
+ <div class="dh"><h2 id="rosterTitle">Add players</h2><button class="btn ghost" data-close type="button">Close</button></div>
  <div class="db">
   <p class="note">Paste a roster from a spreadsheet, choose a CSV or text file, or take a photo of a printed roster. One player per line, for example <b>12, Jordan Reyes, SS, R/R</b>.</p>
   <label>Roster text<textarea id="rosterText" placeholder="#, Name, Position, Bats/Throws"></textarea></label>
@@ -181,29 +204,65 @@ th,td{text-align:start;padding:6px;border-bottom:1px solid var(--line)}
  <div class="db">
   <label>Name<input type="text" id="pName"></label>
   <div class="row2"><label>Number<input type="text" id="pNum" inputmode="numeric"></label><label>Position<input type="text" id="pPos"></label></div>
-  <div class="row2"><label>Bats<select id="pBats"><option value="R">Right</option><option value="L">Left</option><option value="S">Switch</option></select></label><label>Throws<select id="pThrows"><option value="R">Right</option><option value="L">Left</option></select></label></div>
+  <div class="row2"><label>Bats<select id="pBats"><option value="">Not set</option><option value="R">Right</option><option value="L">Left</option><option value="S">Switch</option></select></label><label>Throws<select id="pThrows"><option value="">Not set</option><option value="R">Right</option><option value="L">Left</option></select></label></div>
+ </div>
+ <div class="db" style="padding-top:0">
+  <label>Team or tryout group<select id="pTeam"></select></label>
+  <p class="note">Coach grades (optional). A number here replaces the video grade.</p>
+  <div class="row3"><label>Hitting %<input type="text" id="gH" inputmode="numeric"></label><label>Pitching %<input type="text" id="gP" inputmode="numeric"></label><label>Fielding %<input type="text" id="gD" inputmode="numeric"></label></div>
  </div>
  <div class="df"><button class="btn" id="pDel" type="button">Remove player</button><button class="btn pri" id="pSave" type="button">Save</button></div>
 </dialog>
 
 <dialog id="setDlg">
- <div class="dh"><h2>Team settings</h2><button class="btn ghost" data-close type="button">Close</button></div>
+ <div class="dh"><h2 id="setTitle">Team</h2><button class="btn ghost" data-close type="button">Close</button></div>
  <div class="db">
-  <label>Team name<input type="text" id="sTeam" placeholder="Varsity Baseball"></label>
-  <label>Coach<input type="text" id="sCoach" placeholder="Coach name for the printouts"></label>
+  <label>Name<input type="text" id="sTeam" placeholder="Varsity Baseball"></label>
   <div class="row2">
    <label>Sport<select id="sSport"><option value="baseball">Baseball</option><option value="softball">Fastpitch softball</option></select></label>
-   <label>Level<select id="sLevel"><option>Youth (8–12)</option><option>Middle school</option><option selected>High school</option><option>College</option><option>Adult</option></select></label>
+   <label>Level<select id="sLevel"><option>T-ball / coach pitch (5–7)</option><option>Youth (8–12)</option><option>Middle school</option><option>Freshman</option><option>JV</option><option>Varsity</option><option>High school</option><option>College</option><option>Adult</option></select></label>
   </div>
-  <p class="note" id="syncNote">Open this same page on your phone and your computer while signed in to Claude: players, clips and feedback stay in sync, so you can record on the field and print from your desk.</p>
-  <div id="localBox" class="hide">
-   <label>Claude API key<input type="password" id="sKey" autocomplete="off" placeholder="sk-ant-…"></label>
-   <p class="note">Needed for feedback when this page runs outside Claude. Get one at console.anthropic.com. It stays in this browser only and is sent only to Anthropic.</p>
-   <p class="note">Outside Claude, players and clips are saved on this device. To move them to another phone or computer, back up here and restore there.</p>
-   <div class="toolbar"><button class="btn" id="bkBtn" type="button">Back up all data</button><label class="btn">Restore from backup<input type="file" id="rsIn" accept=".json,application/json" class="hide"></label></div>
-  </div>
+  <label>Coach<input type="text" id="sCoach" placeholder="Coach name for the printouts"></label>
+  <label id="sDateBox">Tryout date<input type="date" id="sDate"></label>
+  <p class="note">The level sets how feedback is worded and what grades are measured against.</p>
  </div>
- <div class="df"><button class="btn pri" id="sSave" type="button">Save</button></div>
+ <div class="df"><button class="btn" id="sDel" type="button">Delete</button><button class="btn pri" id="sSave" type="button">Save</button></div>
+</dialog>
+
+<dialog id="appDlg">
+ <div class="dh"><h2>Settings</h2><button class="btn ghost" data-close type="button">Close</button></div>
+ <div class="db">
+  <div id="cloudBox"><h3>Phone and computer</h3><p class="note">Connected. Open this same page on each device, signed in to the same Claude account. What you record on one shows up on the other.</p><p class="note" id="usage"></p>
+   <h3>Bring in data from the website version</h3><p class="note">On the device you used before, open the website, then Settings, then Back up all data. Choose that file here.</p></div>
+  <div id="localBox" class="hide">
+   <h3>This website copy does not sync</h3><p class="note">Everything here is saved on this one device. To see the same players on your phone and computer, back up here, then restore the file in the Claude version.</p>
+   <label>Claude API key<input type="password" id="sKey" autocomplete="off" placeholder="sk-ant-…"></label>
+   <p class="note">Needed for feedback on this website copy. Get one at console.anthropic.com. It stays in this browser and is sent only to Anthropic. The Claude version does not need a key.</p>
+   <div class="toolbar"><button class="btn pri" id="keySave" type="button">Save key</button><button class="btn" id="bkBtn" type="button">Back up all data</button></div>
+  </div>
+  <div class="toolbar"><label class="btn">Restore from backup<input type="file" id="rsIn" accept=".json,application/json" class="hide"></label><span class="note" id="rsMsg"></span></div>
+ </div>
+</dialog>
+
+<dialog id="guideDlg">
+ <div class="dh"><h2>How to film for the best analysis</h2><button class="btn ghost" data-close type="button">Close</button></div>
+ <div class="db">
+  <ol class="guide">
+   <li><b>Fill the frame.</b> Hold the phone upright. The player, head to feet, should take up most of the height. This matters most.</li>
+   <li><b>Use slow motion.</b> Film in your phone’s camera app (120 or 240 fps), then tap Choose video here and tick slow-motion.</li>
+   <li><b>One rep per clip.</b> One swing, pitch or ground ball. Two to six seconds.</li>
+   <li><b>Hold still.</b> Use a tripod or lean on the fence. Don’t follow the ball.</li>
+   <li><b>Same spot every week.</b> Same angle and distance, so then-and-now is a fair comparison.</li>
+   <li><b>Mark the key moment.</b> Pause at contact, release, or ball in glove, and tap Mark. The stills are taken around it.</li>
+   <li><b>Bright light, one player.</b> Avoid shooting into the sun or through a net.</li>
+  </ol>
+  <h3>Where to stand</h3>
+  <p><b>Hitting:</b> chest side, straight across from the plate, about 15 feet away.</p>
+  <p><b>Pitching:</b> throwing-arm side, straight across from the mound. Never stand in the path of the ball.</p>
+  <p><b>Fielding:</b> in front and off to one side, about 20 feet away, zoomed in, so the feet and glove both show.</p>
+  <h3>What a grade means</h3>
+  <p>A grade scores visible technique against the player’s level: 90+ exceptional, 75–89 strong, 60–74 solid, 40–59 developing, below 40 just starting. It can’t see speed, power, arm strength or results. The same video can come back several points different, so film two or three reps per skill and treat close grades as a tie.</p>
+ </div>
 </dialog>
 
 <dialog id="askDlg">
@@ -213,7 +272,7 @@ th,td{text-align:start;padding:6px;border-bottom:1px solid var(--line)}
 
 <script>
 {
-const CATS=[{k:'pitching',l:'Pitching'},{k:'hitting',l:'Hitting'},{k:'defense',l:'Defense'}];
+const CATS=[{k:'pitching',l:'Pitching'},{k:'hitting',l:'Hitting'},{k:'defense',l:'Fielding'}];
 const PHASES={
  baseball:{pitching:['Set','Leg lift','Stride','Foot strike','Arm cocking','Release','Follow-through'],hitting:['Stance','Load','Stride','Launch','Contact','Extension','Finish'],defense:['Ready','First step','Approach','Fielding','Transfer','Throw','Follow-through']},
  softball:{pitching:['Presentation','Drive','Arm circle','Stride landing','Release','Follow-through'],hitting:['Stance','Load','Stride','Launch','Contact','Extension','Finish'],defense:['Ready','First step','Approach','Fielding','Transfer','Throw','Follow-through']}
@@ -233,7 +292,24 @@ const blobUrl=id=>LOCAL?(URLS.get(id)||''):'/_blob/'+id;
 const catL=k=>CATS.find(c=>c.k===k)?.l||k;
 
 let db=null,assets=null,sample=null,downloads=null;
-const S={players:[],clips:[],settings:{},view:'roster',pid:null,cat:'pitching',q:'',cmp:{},loaded:false,busy:new Set()};
+const CLAUDE_URL='https://claude.ai/artifact/RrjJkv8G8YwPeFLZxZWxAd';
+// settings = the open group's details (printouts read it). main = the original single team, kept in settings/team.
+const S={players:[],clips:[],teams:[],main:{},settings:{},tab:'team',view:'home',gid:null,pid:null,cat:'all',last:'hitting',sort:'overall',q:'',cmp:{},loaded:false,busy:new Set()};
+const LAB={hitting:'Hitting',pitching:'Pitching',defense:'Fielding'};
+const RUBRIC={hitting:['Stance and balance','Load and timing','Swing path','Hip and core turn','Contact and finish'],pitching:['Balance and posture','Stride and direction','Arm action','Hip and shoulder timing','Release and finish'],defense:['Ready position','Footwork and angle','Glove work','Transfer','Throwing form']};
+const mainTeam=()=>({id:'main',kind:'team',name:S.main.team||'My team',sport:S.main.sport,level:S.main.level,coach:S.main.coach});
+const gidOf=p=>S.teams.some(t=>t.id===p.teamId)?p.teamId:'main';
+const groups=kind=>[...(kind==='team'&&(S.main.team||S.players.some(p=>gidOf(p)==='main'))?[mainTeam()]:[]),...S.teams.filter(t=>(t.kind||'team')===kind).sort((a,b)=>kind==='tryout'?String(b.date).localeCompare(String(a.date)):String(a.name).localeCompare(b.name))];
+const group=id=>S.teams.find(t=>t.id===id)||mainTeam();
+// A player moved from a tryout to a team stays listed in that tryout through tryoutId.
+const playersOf=gid=>S.players.filter(p=>gidOf(p)===gid||(gid!=='main'&&p.tryoutId===gid));
+const isNum=v=>v!=null&&v!==''&&isFinite(v);
+const clipGrade=c=>isNum(c?.analysis?.grade)?+c.analysis.grade:null;
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+// Coach's number first; else the average of all graded clips in a tryout, or the latest one on a team.
+function grade(p,cat,avg){if(isNum(p.grades?.[cat]))return{v:+p.grades[cat],src:'coach'};const g=clipsOf(p.id,cat).map(clipGrade).filter(isNum);return g.length?{v:Math.round(avg?mean(g):g[g.length-1]),src:g.length+(g.length>1?' clips':' clip')}:null}
+function overall(p,avg){const g=['hitting','pitching','defense'].map(c=>grade(p,c,avg)).filter(Boolean);return g.length?{v:Math.round(mean(g.map(x=>x.v))),n:g.length}:null}
+const workOn=c=>(c.analysis?.fixes||[]).map(f=>f.title).filter(Boolean).join(', ');
 
 function toast(t,ms=3500){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),ms)}
 function banner(t){$('banner').textContent=t||''}
@@ -243,7 +319,6 @@ function ask(text,sub,yes='Delete'){return new Promise(r=>{$('askText').textCont
 /* ---------- data ---------- */
 const player=id=>S.players.find(p=>p.id===id);
 const clipsOf=(pid,cat)=>S.clips.filter(c=>c.playerId===pid&&(!cat||c.category===cat)).sort((a,b)=>(a.date+a.createdAt).localeCompare(b.date+b.createdAt));
-const sport=()=>S.settings.sport||'baseball';
 const sortPlayers=a=>a.slice().sort((x,y)=>(parseInt(x.number)||999)-(parseInt(y.number)||999)||String(x.name).localeCompare(y.name));
 
 async function boot(){
@@ -256,53 +331,88 @@ async function boot(){
  if(!LOCAL)[db,assets,sample,downloads]=await Promise.all(['db','assets','sample','downloads'].map(n=>C.use(n).catch(()=>null)));
  if(!db){clearTimeout(t);banner('Sign in to Claude to save players and clips.');render();return}
  const onErr=e=>{clearTimeout(t);banner('Saved data stopped syncing ('+(e?.code||'error')+'). Reload the page to reconnect.')};
- let got={p:0,c:0};
- const ready=()=>{if(got.p&&got.c&&!S.loaded){S.loaded=true;clearTimeout(t);keyBanner()}};
+ let got={p:0,c:0,t:0};
+ const ready=()=>{if(got.p&&got.c&&got.t&&!S.loaded){S.loaded=true;clearTimeout(t);keyBanner()}};
  db.collection('players').onSnapshot(s=>{S.players=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){got.p=1;ready()}render()},onErr);
  db.collection('clips').onSnapshot(s=>{S.clips=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){got.c=1;ready()}render();refreshClipDlg()},onErr);
- db.doc('settings/team').onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};paintHeader();render()},()=>{});
+ db.collection('teams').onSnapshot(s=>{S.teams=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){got.t=1;ready()}render()},onErr);
+ db.doc('settings/team').onSnapshot(s=>{S.main=s.exists?{...s.data()}:{};render()},()=>{});
 }
-function keyBanner(){banner(LOCAL?(getKey()?'':'Saved on this device. Add a Claude API key in Team settings to get feedback on clips.'):assets?'':'View only: you can see feedback but not record. Ask the owner to make you an Editor.')}
+function keyBanner(){
+ if(!LOCAL)return banner(assets?'':'View only: you can see feedback but not record. Ask the owner to make you an Editor.');
+ banner('This website copy saves on this device only. ');const a=document.createElement('a');a.href=CLAUDE_URL;a.target='_blank';a.rel='noopener';a.textContent='Open the synced version in Claude';a.style.color='inherit';$('banner').append(a,document.createTextNode(getKey()?'.':'. To get feedback here, add an API key in Settings.'));
+}
 function paintHeader(){
- const s=S.settings;$('teamName').firstChild.textContent=s.team||'Film Room';
- $('teamSub').textContent=[s.sport==='softball'?'Fastpitch softball':'Baseball',s.level,s.coach&&('Coach '+s.coach)].filter(Boolean).join(' · ')||'Player mechanics tracker';
+ const g=S.view==='home'?null:group(S.gid);$('teamName').firstChild.textContent=g?g.name:'Film Room';
+ $('teamSub').textContent=g?[g.kind==='tryout'?'Tryout':'',g.sport==='softball'?'Fastpitch softball':'Baseball',g.level,g.coach&&('Coach '+g.coach)].filter(Boolean).join(' · '):'Player mechanics tracker';
+ for(const [id,k] of [['navTeams','team'],['navTry','tryout']])S.tab===k?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current');
 }
 
 /* ---------- views ---------- */
+function go(view,o={}){Object.assign(S,{view},o);$('main').dataset.v='';render();scrollTo(0,0)}
 function render(){
- if(S.view==='player'&&player(S.pid))return renderPlayer();
- S.view='roster';renderRoster();
+ if(S.view==='player'&&!player(S.pid))S.view=S.gid?'group':'home';
+ if(S.view==='group'&&S.loaded&&S.gid!=='main'&&!S.teams.some(t=>t.id===S.gid))S.view='home';
+ const g=group(S.gid);S.settings={team:g.name,sport:g.sport,level:g.level,coach:g.coach};paintHeader();
+ if(S.view==='player')return renderPlayer();
+ S.view==='group'?renderGroup(g):renderHome();
 }
-function renderRoster(){
- const m=$('main');
- if(!m.querySelector('#rosterList')){
-  m.innerHTML=`<div class="toolbar"><input type="text" id="q" placeholder="Find a player by name or number" aria-label="Find a player"><button class="btn pri" id="addRoster" type="button">Add players</button><button class="btn" id="teamPdf" type="button">Team PDF</button></div><div id="rosterList"></div>`;
-  $('q').value=S.q;$('q').oninput=e=>{S.q=e.target.value;renderRoster()};
-  $('addRoster').onclick=openRoster;$('teamPdf').onclick=teamPdf;
+$('navTeams').onclick=()=>go('home',{tab:'team',gid:null});$('navTry').onclick=()=>go('home',{tab:'tryout',gid:null});
+const count=(n,w)=>n+' '+w+(n===1?'':'s');
+function renderHome(){
+ const m=$('main'),k=S.tab,list=groups(k),ws=weekStart();m.dataset.v='home';
+ const add=db?`<button class="btn pri" type="button" id="addGroup">${k==='team'?'Add a team':'New tryout'}</button>`:'';
+ m.innerHTML=list.length?`<div class="toolbar"><h2 style="flex:1">${k==='team'?'Your teams':'Tryouts'}</h2>${add}</div><div class="grid">${list.map(g=>{const ps=playersOf(g.id),ids=new Set(ps.map(p=>p.id)),cs=S.clips.filter(c=>ids.has(c.playerId));
+  return `<button class="pl" type="button" data-gid="${esc(g.id)}"><span class="num">${ps.length}</span><span><b>${esc(g.name)}</b><span class="note">${esc([g.sport==='softball'?'Softball':'Baseball',g.level,k==='tryout'&&g.date&&fdate(g.date)].filter(Boolean).join(' · '))}</span><span class="chips"><span class="chip">${count(cs.length,'video')}</span>${k==='team'?`<span class="chip">${cs.filter(c=>pdate(c.date)>=ws).length} this week</span>`:`<span class="chip">${ps.filter(p=>overall(p,true)).length} of ${ps.length} graded</span>`}</span></span></button>`}).join('')}</div>`
+ :`<div class="empty">${k==='team'?'<h2>Add your first team</h2><p>Make one for each level you coach, like Varsity, JV or 10U. Tap a team to see its players, then a player to see their videos.</p>':'<h2>Set up a tryout</h2><p>Add the whole group at once, film each player, and get hitting, pitching and fielding grades out of 100%.</p>'}${add}</div>`;
+ if($('addGroup'))$('addGroup').onclick=()=>openGroup(null,k);
+ m.querySelectorAll('[data-gid]').forEach(b=>b.onclick=()=>go('group',{gid:b.dataset.gid,q:''}));
+}
+function renderGroup(g){
+ const m=$('main'),tr=g.kind==='tryout',ps=playersOf(g.id);
+ if(m.dataset.v!=='g'+g.id){
+  m.dataset.v='g'+g.id;
+  m.innerHTML=`<div class="toolbar"><button class="btn" id="backG" type="button">← ${tr?'Tryouts':'Teams'}</button><input type="text" id="q" placeholder="Find a player" aria-label="Find a player"><button class="btn pri" id="addRoster" type="button">Add players</button><button class="btn" id="editG" type="button">Edit ${tr?'tryout':'team'}</button>${tr?'<button class="btn" id="tryPdf" type="button">Grades PDF</button><button class="btn" id="tryCsv" type="button">Spreadsheet</button>':''}<button class="btn" id="teamPdf" type="button">Player sheets PDF</button></div><div id="rosterList"></div>`;
+  $('q').value=S.q;$('q').oninput=e=>{S.q=e.target.value;renderGroup(group(S.gid))};$('backG').onclick=()=>go('home',{tab:g.kind||'team',gid:null});
+  $('addRoster').onclick=openRoster;$('editG').onclick=()=>openGroup(group(S.gid));$('teamPdf').onclick=teamPdf;if(tr){$('tryPdf').onclick=tryPdf;$('tryCsv').onclick=tryCsv}
  }
- $('addRoster').classList.toggle('hide',!db);
- const ws=weekStart();const q=S.q.trim().toLowerCase();
- const list=sortPlayers(S.players).filter(p=>!q||String(p.name).toLowerCase().includes(q)||String(p.number)===q);
- const L=$('rosterList');
- if(!S.players.length){L.innerHTML=`<div class="empty"><h2>Start with your roster</h2><p>Add players once. Then pick a player, choose pitching, hitting or defense, and record a 2–10 second clip each week.</p>${db?'<button class="btn pri" type="button" data-act="roster">Add players</button>':''}</div>`;L.querySelector('[data-act]')?.addEventListener('click',openRoster);return}
- L.innerHTML=`<p class="note">${S.players.length} players · a filled tag means a clip was recorded this week</p><div class="grid">${list.map(p=>{
-  return `<button class="pl" type="button" data-pid="${esc(p.id)}"><span class="num">${esc(p.number||'–')}</span><span><b>${esc(p.name)}</b><span class="note">${esc([p.position,p.bats&&('B '+p.bats),p.throws&&('T '+p.throws)].filter(Boolean).join(' · '))}</span><span class="chips">${CATS.map(c=>{const cs=clipsOf(p.id,c.k);const wk=cs.some(x=>pdate(x.date)>=ws);return `<span class="chip${wk?' on':''}">${c.l[0]} ${cs.length}</span>`}).join('')}</span></span></button>`}).join('')}</div>`;
- L.querySelectorAll('[data-pid]').forEach(b=>b.onclick=()=>{S.pid=b.dataset.pid;S.view='player';$('main').innerHTML='';render();scrollTo(0,0)});
+ $('addRoster').classList.toggle('hide',!db);$('editG').classList.toggle('hide',!db);
+ const L=$('rosterList'),q=S.q.trim().toLowerCase(),hit=p=>!q||String(p.name).toLowerCase().includes(q)||String(p.number)===q;
+ if(!ps.length){L.innerHTML=`<div class="empty"><h2>${tr?'Put your tryout group in':'Add this team’s players'}</h2><p>Paste a list, choose a spreadsheet file, or take a photo of the sign-up sheet.</p>${db?'<button class="btn pri" type="button" data-act>Add players</button>':''}</div>`;L.querySelector('[data-act]')?.addEventListener('click',openRoster);return}
+ if(tr){
+  const val=p=>S.sort==='name'?0:(S.sort==='overall'?overall(p,true):grade(p,S.sort,true))?.v??-1;
+  const list=sortPlayers(ps).filter(hit).sort((a,b)=>val(b)-val(a)),H=(k,l)=>`<th${S.sort===k?' aria-sort="descending"':''}><button type="button" data-sort="${k}">${l}${S.sort===k?' ↓':''}</button></th>`;
+  L.innerHTML=`<p class="note">Tap a heading to rank by it. Tap Film to add a video, or a grade to see why. Overall averages the skills graded so far.</p><table class="try"><thead><tr>${H('name','Player')}${H('hitting','Hit')}${H('pitching','Pitch')}${H('defense','Field')}${H('overall','All')}</tr></thead><tbody>${list.map(p=>{const o=overall(p,true);
+   return `<tr><td><button class="who" type="button" data-pid="${esc(p.id)}">${p.number?'#'+esc(p.number)+' ':''}${esc(p.name)}</button></td>${['hitting','pitching','defense'].map(c=>{const g=grade(p,c,true),cs=clipsOf(p.id,c),busy=cs.some(x=>S.busy.has(x.id));
+    return `<td>${g?`<button class="cell" type="button" data-pid="${esc(p.id)}" data-c="${c}">${g.v}%<small>${esc(busy?'grading…':g.src)}</small></button>`:cs.length?`<button class="cell" type="button" data-pid="${esc(p.id)}" data-c="${c}"><small>${busy?'grading…':cs.some(x=>x.analysis)?'can’t tell':'no grade'}</small></button>`:assets?`<label class="cell film" for="recLib" data-film="${esc(p.id)}" data-c="${c}">Film</label>`:'–'}</td>`}).join('')}<td><span class="pct">${o?o.v+'%':'–'}</span>${o&&o.n<3?`<br><small class="note">${o.n} of 3</small>`:''}</td></tr>`}).join('')}</tbody></table>`;
+  L.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{S.sort=b.dataset.sort;renderGroup(group(S.gid))});
+  L.querySelectorAll('[data-film]').forEach(b=>b.onclick=()=>{PICK={pid:b.dataset.film,cat:b.dataset.c}});
+ }else{
+  const ws=weekStart();
+  L.innerHTML=`<p class="note">${count(ps.length,'player')} · a filled tag means a video was added this week</p><div class="grid">${sortPlayers(ps).filter(hit).map(p=>{const last=clipsOf(p.id).filter(c=>c.analysis).pop();
+   return `<button class="pl" type="button" data-pid="${esc(p.id)}"><span class="num">${esc(p.number||'–')}</span><span><b>${esc(p.name)}</b><span class="note">${esc(handTxt(p))}</span>${last?`<span class="note" style="display:block">Work on: ${esc(workOn(last))}</span>`:''}<span class="chips">${CATS.map(c=>{const cs=clipsOf(p.id,c.k);return `<span class="chip${cs.some(x=>pdate(x.date)>=ws)?' on':''}">${c.l} ${cs.length}</span>`}).join('')}</span></span></button>`}).join('')}</div>`;
+ }
+ L.querySelectorAll('[data-pid]').forEach(b=>b.onclick=()=>go('player',{pid:b.dataset.pid,cat:b.dataset.c||'all'}));
 }
+const handTxt=p=>[p.position,p.bats&&('Bats '+p.bats),p.throws&&('Throws '+p.throws)].filter(Boolean).join(' · ');
+// One pair of file inputs lives outside the redrawn area, so a sync update can't drop a video while the camera is open.
+let PICK=null;
+for(const id of ['recCam','recLib'])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&PICK)openNew(f,PICK)};
 
 function renderPlayer(){
- const p=player(S.pid),cat=S.cat,cs=clipsOf(p.id,cat),m=$('main');
- const done=cs.filter(c=>c.analysis);
+ const p=player(S.pid),all=S.cat==='all',cat=all?S.last:S.cat,cs=clipsOf(p.id,all?null:cat),m=$('main'),tr=group(S.gid).kind==='tryout';m.dataset.v='player';
+ const done=all?[]:cs.filter(c=>c.analysis);
  const key=p.id+cat;let sel=S.cmp[key];
  if(!sel||!sel.manual||!done.find(c=>c.id===sel.b)||!done.find(c=>c.id===sel.a))sel=S.cmp[key]={a:done[0]?.id,b:done[done.length-1]?.id};
  const A=done.find(c=>c.id===sel.a),B=done.find(c=>c.id===sel.b);
  const hasCmp=A&&B&&A.id!==B.id;
  const an=B?.analysis;
  m.innerHTML=`
- <div class="phead"><button class="btn" id="back" type="button">← Roster</button><span class="num">${esc(p.number||'–')}</span><div style="flex:1"><h2>${esc(p.name)}</h2><span class="note">${esc([p.position,p.bats&&('Bats '+p.bats),p.throws&&('Throws '+p.throws)].filter(Boolean).join(' · '))}</span></div><button class="btn" id="editP" type="button">Edit</button></div>
- <div class="tabs" role="tablist">${CATS.map(c=>`<button role="tab" type="button" aria-selected="${c.k===cat}" data-cat="${c.k}">${c.l}<small>${clipsOf(p.id,c.k).length} clips</small></button>`).join('')}</div>
- ${assets?`<div class="rec"><label class="big">● Record or choose ${catL(cat).toLowerCase()} clip<input type="file" id="recIn" accept="video/*" capture="environment"></label><div class="drop" id="drop">or drop a video file here<br>(2–10 seconds)</div></div>`:''}
- ${!cs.length?`<div class="empty"><h2>No ${catL(cat).toLowerCase()} clips yet</h2><p>Film from the side (open side for pitchers and hitters), whole body in frame, phone held still. Keep it 2–10 seconds.</p></div>`:''}
+ <div class="phead"><button class="btn" id="back" type="button">← ${esc(group(S.gid).name)}</button><span class="num">${esc(p.number||'–')}</span><div style="flex:1"><h2>${esc(p.name)}</h2><span class="note">${esc(handTxt(p))}</span></div><button class="btn" id="editP" type="button">Edit</button></div>
+ <div class="tabs four" role="tablist"><button role="tab" type="button" aria-selected="${all}" data-cat="all">All<small>${count(clipsOf(p.id).length,'video')}</small></button>${CATS.map(c=>{const g=grade(p,c.k,tr);return `<button role="tab" type="button" aria-selected="${c.k===S.cat}" data-cat="${c.k}">${LAB[c.k]}<small>${g?g.v+'%':count(clipsOf(p.id,c.k).length,'video')}</small></button>`}).join('')}</div>
+ ${assets?`<div class="rec"><label class="big" for="recCam" data-rec>● Record ${all?'a':LAB[cat].toLowerCase()} video</label><div class="btns"><label class="btn" for="recLib" data-rec>Choose video</label><div class="drop" id="drop">or drop a file here</div></div></div>`:''}
+ ${!cs.length?`<div class="empty"><h2>No ${all?'':LAB[cat].toLowerCase()+' '}videos yet</h2><p>Fill the frame with the player, head to feet, and hold the phone still. Slow motion gives the best feedback. Tap How to film for more.</p></div>`:''}
+ ${all&&cs.length?`<section class="card"><div class="sh"><h3>Videos by date</h3><span class="note">Tap one to watch it and see the feedback</span></div><div class="vids">${cs.slice().reverse().map(c=>`<button class="vid" type="button" data-open="${esc(c.id)}">${c.frames?.length?`<img alt="" src="${blobUrl(esc(c.frames[keyIdx(c)].id))}">`:'<span></span>'}<span><b>${esc(fdate(c.date))} · ${LAB[c.category]}</b>${c.analysis?`<span>Work on: ${esc(workOn(c)||'see the summary')}</span>`:`<span class="note">${esc(statusL(c))}${c.error?': '+esc(c.error):''}</span>`}</span><span class="pct">${clipGrade(c)!=null?clipGrade(c)+'%':''}</span></button>`).join('')}</div></section>`:''}
  ${B?`<section class="card">
   <div class="sh"><h3>${hasCmp?'Then vs now':'Where they are vs where they should be'}</h3><button class="btn pri" id="pdfBtn" type="button">Infographic PDF</button></div>
   ${done.length>1?`<div class="cmpsel"><label>Earlier<select id="selA">${done.map(c=>`<option value="${esc(c.id)}"${c.id===sel.a?' selected':''}>${esc(fdate(c.date))}</option>`).join('')}</select></label><label>Now<select id="selB">${done.map(c=>`<option value="${esc(c.id)}"${c.id===sel.b?' selected':''}>${esc(fdate(c.date))}</option>`).join('')}</select></label></div>`:''}
@@ -320,13 +430,14 @@ function renderPlayer(){
  ${ratingsHtml(A&&hasCmp?A.analysis:null,an)}
  <section class="card"><h3>Drills</h3><br><div class="drills">${(an.drills||[]).map(d=>`<div class="drill"><h3>${esc(d.name)}</h3><p class="note">Fixes: ${esc(d.fixes)}</p><p>${esc(d.setup)}</p><p><b>Reps:</b> ${esc(d.reps)}</p><span class="cue">“${esc(d.cue)}”</span></div>`).join('')}</div></section>
  <section class="card"><h3>Four-week plan</h3><br><div class="plan">${(an.plan||[]).map(w=>`<div><b>Week ${esc(w.week)} · ${esc(w.focus)}</b>${esc(w.work)}</div>`).join('')}</div></section>`:''}
- ${cs.length?`<section class="card"><div class="sh"><h3>All ${catL(cat).toLowerCase()} clips</h3><span class="note">Tap one to watch, add notes or re-analyze</span></div><div class="timeline">${cs.slice().reverse().map(c=>`<button class="tl" type="button" data-clip="${esc(c.id)}">${c.frames?.length?`<img alt="" src="${blobUrl(esc(c.frames[keyIdx(c)].id))}">`:'<img alt="">'}<b>${esc(fdate(c.date))}</b><span>${esc(statusL(c))}</span></button>`).join('')}</div></section>`:''}`;
- $('back').onclick=()=>{S.view='roster';$('main').innerHTML='';render()};
+ ${!all&&cs.length?`<section class="card"><div class="sh"><h3>All ${LAB[cat].toLowerCase()} videos</h3><span class="note">Tap one to watch, add notes or re-analyze</span></div><div class="timeline">${cs.slice().reverse().map(c=>`<button class="tl" type="button" data-clip="${esc(c.id)}">${c.frames?.length?`<img alt="" src="${blobUrl(esc(c.frames[keyIdx(c)].id))}">`:'<img alt="">'}<b>${esc(fdate(c.date))}</b><span>${esc(statusL(c))}</span></button>`).join('')}</div></section>`:''}`;
+ $('back').onclick=()=>go('group');
+ m.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openClip(b.dataset.open));
+ m.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{PICK={pid:p.id,cat}});
  $('editP').onclick=()=>openPlayer(p);
- m.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;render()});
+ m.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;if(S.cat!=='all')S.last=S.cat;render()});
  m.querySelectorAll('.tl').forEach(b=>b.onclick=()=>openClip(b.dataset.clip));
- if($('recIn'))$('recIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openNew(f)};
- const dr=$('drop');if(dr){dr.ondragover=e=>{e.preventDefault();dr.classList.add('over')};dr.ondragleave=()=>dr.classList.remove('over');dr.ondrop=e=>{e.preventDefault();dr.classList.remove('over');const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('video')||/\.(mov|mp4|webm|m4v)$/i.test(f.name));f?openNew(f):toast('Drop a video file')}}
+ const dr=$('drop');if(dr){dr.ondragover=e=>{e.preventDefault();dr.classList.add('over')};dr.ondragleave=()=>dr.classList.remove('over');dr.ondrop=e=>{e.preventDefault();dr.classList.remove('over');const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('video')||/\.(mov|mp4|webm|m4v)$/i.test(f.name));f?openNew(f,{pid:p.id,cat}):toast('Drop a video file')}}
  if($('selA'))$('selA').onchange=e=>{S.cmp[key].a=e.target.value;S.cmp[key].manual=true;render()};
  if($('selB'))$('selB').onchange=e=>{S.cmp[key].b=e.target.value;S.cmp[key].manual=true;render()};
  if($('pdfBtn'))$('pdfBtn').onclick=()=>playerPdf(p,cat,hasCmp?A:null,B,$('pdfBtn'));
@@ -345,9 +456,10 @@ function progressHtml(pr){
  const col=(t,l)=>l?.length?`<div><h3>${t}</h3><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
  return `<p class="trend">Since last clip: ${esc({better:'Getting better',same:'About the same',worse:'Slipped back'}[pr.trend]||pr.trend||'')}</p><div class="prog">${col('Improved',pr.improved)}${col('Still working on',pr.still_working)}${col('New to watch',pr.new_issues)}</div>`;
 }
+const pctRatings=an=>Object.fromEntries(Object.entries(an?.ratings||{}).map(([k,v])=>[k,Math.max(0,Math.min(100,Math.round(+v*(an.scale===100?1:10))))]));
 function ratingsHtml(a,b){
- const r=b?.ratings;if(!r||!Object.keys(r).length)return'';
- return `<section class="card"><div class="sh"><h3>Mechanics ratings</h3><span class="note">${a?'Thin bar: earlier clip · thick bar: now':'Out of 10'}</span></div><div class="bars">${Object.entries(r).map(([k,v])=>{const av=a?.ratings?.[k];return `<div class="bar"><span>${esc(k)}</span><div class="track">${av!=null?`<span class="a" style="width:${Math.max(0,Math.min(10,+av))*10}%"></span>`:''}<span class="b" style="width:${Math.max(0,Math.min(10,+v))*10}%"></span></div><b>${esc(v)}${av!=null?` <small class="note">(${esc(av)})</small>`:''}</b></div>`}).join('')}</div></section>`;
+ const r=pctRatings(b),o=pctRatings(a);if(!Object.keys(r).length)return'';const g=isNum(b.grade)?+b.grade:null;
+ return `<section class="card"><div class="sh"><h3>${g!=null?'Grade: '+g+'%':'Mechanics ratings'}</h3><span class="note">${a?'Thin bar: earlier · thick bar: now':'Measured against this level'}</span></div><div class="bars">${Object.entries(r).map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div class="track">${o[k]!=null?`<span class="a" style="width:${o[k]}%"></span>`:''}<span class="b" style="width:${v}%"></span></div><b>${v}%</b></div>`).join('')}</div>${b.scale===100&&g==null?'<p class="note">Not enough of the movement was visible to give a grade.</p>':''}</section>`;
 }
 
 /* ---------- stills with overlays ---------- */
@@ -382,27 +494,33 @@ async function drawStill(cv,c,mode,maxW,o={}){
 
 /* ---------- new clip ---------- */
 let NEW=null;
-function openNew(file){
- const p=player(S.pid);NEW={file,url:URL.createObjectURL(file),dur:0};
- $('newTitle').textContent=p.name;$('newCat').value=S.cat;$('newDate').value=today();$('newFocus').value='';
+function openNew(file,pick){
+ const p=player(pick.pid);if(!p)return;NEW={file,url:URL.createObjectURL(file),dur:0,pid:pick.pid,mark:null};markLabel();$('newSlow').checked=false;
+ $('newTitle').textContent=p.name;$('newCat').value=pick.cat;$('newDate').value=today();$('newFocus').value='';
  $('newSteps').classList.add('hide');$('newSave').disabled=false;$('winBox').classList.add('hide');
  const v=$('pvVideo');v.src=NEW.url;$('pvInfo').textContent='Loading video…';
  v.onloadedmetadata=()=>{NEW.dur=v.duration;const d=v.duration;
   $('pvInfo').textContent=`${d.toFixed(1)} s · ${(file.size/1048576).toFixed(1)} MB`+(d<1.5?' · very short; 2–10 s works best':'');
-  if(d>10.5){$('winBox').classList.remove('hide');const r=$('winStart');r.max=(d-10).toFixed(1);r.value=0;$('winLbl').textContent='0.0 s';r.oninput=()=>{$('winLbl').textContent=(+r.value).toFixed(1)+' s';v.currentTime=+r.value}}};
+  if(d>10.5){$('winBox').classList.remove('hide');const r=$('winStart');r.max=Math.floor((d-10)*10)/10;r.value=0;$('winLbl').textContent='0.0 s';r.oninput=()=>{$('winLbl').textContent=(+r.value).toFixed(1)+' s';v.currentTime=+r.value}}};
  v.onerror=()=>{$('pvInfo').textContent='This browser can’t play this video format. Try recording on the phone in this page, or set the camera to “Most Compatible”.';$('newSave').disabled=true};
  $('newDlg').onclose=()=>{if(!NEW?.saving){URL.revokeObjectURL(NEW?.url);NEW=null}};
  $('newDlg').showModal();
 }
+const MOMENT={hitting:'contact',pitching:'ball release',defense:'ball in glove'};
+function markLabel(){$('markLbl').textContent=NEW?.mark!=null?`Marked ${MOMENT[$('newCat').value]} at ${NEW.mark.toFixed(2)} s`:`Optional: pause at ${MOMENT[$('newCat').value]}, then tap Mark.`}
+$('markBtn').onclick=()=>{if(!NEW)return;$('pvVideo').pause();NEW.mark=$('pvVideo').currentTime;markLabel()};
+$('newCat').addEventListener('change',markLabel);
 function steps(list){const u=$('newSteps');u.classList.remove('hide');u.innerHTML=list.map(s=>`<li class="${s.s||''}">${esc(s.t)}</li>`).join('')}
 $('newSave').onclick=async()=>{
- if(!NEW)return;const N=NEW;N.saving=true;$('newSave').disabled=true;
- const pid=S.pid,cat=$('newCat').value,date=$('newDate').value||today(),focus=$('newFocus').value.trim();
- const st=[{t:'Pull still frames'},{t:'Save video and stills'},{t:'Analyze mechanics'}];const set=(i,s,t)=>{st[i].s=s;if(t)st[i].t=t;steps(st)};
- const start=N.dur>10.5?+$('winStart').value:0,end=Math.min(N.dur||10,start+10);
+ if(!NEW||NEW.saving)return;const N=NEW;N.saving=true;$('newSave').disabled=true;$('pvVideo').pause();
+ const pid=N.pid,cat=$('newCat').value,date=$('newDate').value||today(),focus=$('newFocus').value.trim(),slow=$('newSlow').checked;
+ const tryout=group(gidOf(player(pid)||{})).kind==='tryout'||group(S.gid).kind==='tryout';
+ const st=[{t:'Find the player and the key moment'},{t:'Save video and stills'},{t:'Analyze mechanics'}];const set=(i,s,t)=>{st[i].s=s;if(t)st[i].t=t;if(NEW===N)steps(st)};
+ let start=N.dur>10.5?+$('winStart').value:0;if(N.dur>10.5&&N.mark!=null&&(N.mark<start||N.mark>start+10))start=Math.max(0,Math.min(N.dur-10,N.mark-6));
+ const end=Math.min(N.dur||10,start+10);
  let frames,clipRef,frameIds=[];
  try{
-  set(0,'run');frames=await extractFrames(N.url,start,end,6);set(0,'ok');
+  set(0,'run');const fr=await pickFrames(N.url,start,end,cat,N.mark,slow,focus);frames=fr.frames;set(0,'ok',fr.zoomed?'Zoomed in on the player':'Stills taken'+(fr.note?' ('+fr.note+')':''));
   set(1,'run');
   for(const [i,f] of frames.entries()){const r=await assets.upload(f.blob,{type:'image/jpeg'});frameIds.push({id:r.id,t:+f.t.toFixed(2)});set(1,'run',`Save video and stills (${i+1}/${frames.length} stills)`)}
   let videoId=null,vidNote='';
@@ -410,29 +528,58 @@ $('newSave').onclick=async()=>{
    let vb=N.file;const ok=/^video\/(mp4|webm)$/.test(vb.type);
    if((!LOCAL&&(!ok||vb.size>30*1048576))||N.dur>10.5){set(1,'run','Save video and stills (converting video…)');vb=await transcode(N.url,start,end)}
    const r=await assets.upload(vb,LOCAL?{}:{type:vb.type.split(';')[0]});videoId=r.id;
-  }catch(e){vidNote=' (video couldn’t be stored on this device; stills saved)'}
+  }catch(e){vidNote=' (stills only; this device couldn’t store the video)'}
   clipRef=db.collection('clips').doc();
-  await clipRef.set({playerId:pid,category:cat,date,focus,frames:frameIds,videoId,notes:'',status:'pending',createdAt:new Date().toISOString(),duration:+(end-start).toFixed(1)});
+  await clipRef.set({playerId:pid,category:cat,date,focus,slow,frames:frameIds,videoId,notes:'',status:'pending',createdAt:new Date().toISOString(),duration:+(end-start).toFixed(1)});
   set(1,'ok','Saved'+vidNote);
- }catch(e){set(st.findIndex(s=>s.s==='run'),'bad',(e?.message||e?.code||'Failed')+' — nothing more was saved');N.saving=false;$('newSave').disabled=false;return}
+ }catch(e){const why=(e?.message||e?.code||'Failed')+'. This video was not saved.';set(st.findIndex(s=>s.s==='run'),'bad',why);N.saving=false;if(NEW===N&&$('newDlg').open)$('newSave').disabled=false;else toast(why,8000);return}
  N.saving=false;URL.revokeObjectURL(N.url);
  if(!sample){set(2,'bad','Analysis isn’t available in this view; open the clip later to analyze');return}
- set(2,'run','Analyzing mechanics (about 30–60 s)…');
+ set(2,'run','Analyzing mechanics (a minute or two)…');
+ if(tryout&&NEW===N){$('newDlg').close();toast('Saved. Grading in the background, so keep this page open and film the next player.',6000)}
  const res=await analyze(clipRef.id,frames.map(f=>f.blob)),ok=res===true;
  set(2,ok?'ok':'bad',ok?'Feedback ready':'Analysis didn’t finish: '+res+' The video is saved; open it later to try again.');
- if(ok){S.cat=cat;setTimeout(()=>{$('newDlg').close();render()},700)}
+ if(ok&&NEW===N&&$('newDlg').open){if(S.view==='player'&&S.pid===pid&&S.cat!=='all')S.cat=S.last=cat;setTimeout(()=>{if(NEW===N)$('newDlg').close();render()},700)}
 };
 function seekTo(v,t){return new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('Seek timed out')),8000);v.onseeked=()=>{clearTimeout(to);res()};v.currentTime=t})}
 async function loadVideo(url){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
  await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error('Video can’t be read in this browser'));setTimeout(()=>rej(new Error('Video load timed out')),15000)});
  try{await v.play();v.pause()}catch{}return v}
-async function extractFrames(url,start,end,n){
- const v=await loadVideo(url);const sc=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));
- const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);const g=c.getContext('2d');const out=[];
- const span=end-start;
- for(let i=0;i<n;i++){const t=start+span*(0.06+0.88*i/(n-1));await seekTo(v,Math.min(t,v.duration-0.05));g.drawImage(v,0,0,c.width,c.height);
-  out.push({t,blob:await new Promise(r=>c.toBlob(r,'image/jpeg',.84))})}
+// Take stills at the given times. crop(t) returns a source rectangle in pixels, all the same size, or null for the whole picture.
+async function extractFrames(v,times,maxSide,crop){
+ const W=v.videoWidth,H=v.videoHeight,first=crop?.(times[0]),cw=first?first.w:W,ch=first?first.h:H,sc=Math.min(first?Math.max(1,800/Math.max(cw,ch)):1,maxSide/Math.max(cw,ch)); // small crops are enlarged so detail and overlays read clearly
+ const c=document.createElement('canvas');c.width=Math.round(cw*sc);c.height=Math.round(ch*sc);const g=c.getContext('2d'),out=[];
+ for(const t of times){await seekTo(v,Math.max(0,Math.min(t,v.duration-0.03)));const r=crop?.(t)||{x:0,y:0,w:W,h:H};g.drawImage(v,r.x,r.y,r.w,r.h,0,0,c.width,c.height);out.push({t,blob:await new Promise(r=>c.toBlob(r,'image/jpeg',.88))})}
  return out;
+}
+const lin=(a,b,n)=>Array.from({length:n},(_,i)=>n<2?(a+b)/2:a+(b-a)*i/(n-1));
+const SPANS={hitting:[1.1,.7],pitching:[1.7,.7],defense:[1.8,1.5]}; // seconds before and after the key moment
+const NF=12;
+// A quick first look finds the athlete and the key moment. The real stills are then cropped to the athlete and bunched around that moment.
+async function pickFrames(url,start,end,cat,mark,slow,focus){
+ const v=await loadVideo(url);end=Math.min(end,(v.duration||end)-.03);const k=slow?5:1,[pre,post]=SPANS[cat];
+ const around=m=>[Math.max(start,m-pre*k),Math.min(end,m+post*k)];
+ let [a,b]=mark!=null?around(mark):[start,end],boxes=[],note='',at=mark;
+ if(sample)try{
+  const max=(await sample.limits())?.images?.maxCount||0;if(!max)throw{code:'images_unavailable'};
+  const times=lin(a,b,Math.min(NF,max)),look=await extractFrames(v,times,900);
+  const r=await sample.json(`These ${look.length} images are stills, in time order, from one video of a baseball or softball player doing ${LAB[cat].toLowerCase()}. ${focus?'Coach\'s note: '+focus+'. ':''}Find that one athlete (not a coach, catcher or bystander) in each image.
+Reply with ONLY this JSON: {"moment":<number of the image closest to ${MOMENT[cat]}, or null if it never happens>,"boxes":[{"image":1,"box":[left,top,right,bottom]}]}
+Box coordinates are fractions of image width and height, 0 to 1, tight around the whole athlete including bat or glove. Leave out images where the athlete is not visible.`,{images:look.map(f=>f.blob),cache:false});
+  boxes=arr(r?.boxes,x=>({t:times[(+x.image|0)-1],b:Array.isArray(x.box)?x.box.map(Number):[]})).filter(x=>x.t!=null&&x.b.length===4&&x.b.every(n=>n>=0&&n<=1)&&x.b[2]-x.b[0]>.01&&x.b[3]-x.b[1]>.02).sort((p,q)=>p.t-q.t);
+  const m=+r?.moment|0;if(at==null&&m>=1&&m<=times.length){at=times[m-1];[a,b]=around(at)}
+ }catch(e){note='couldn’t zoom in automatically'}
+ // Closer together near the key moment. A moment the coach marked is exact, so bunch more tightly around it.
+ const pw=mark!=null?1.7:1.25,nb=at==null?0:Math.max(1,Math.min(NF-2,Math.round((NF-1)*(at-a)/Math.max(.01,b-a))));
+ const times=at==null||b-a<.2?lin(a,b,NF):[...Array.from({length:nb},(_,i)=>at-(at-a)*Math.pow((nb-i)/nb,pw)),at,...Array.from({length:NF-1-nb},(_,i)=>at+(b-at)*Math.pow((i+1)/(NF-1-nb),pw))];
+ let crop=null;
+ if(boxes.length){
+  const W=v.videoWidth,H=v.videoHeight,hs=boxes.map(x=>(x.b[3]-x.b[1])*H).sort((p,q)=>p-q),ws=boxes.map(x=>(x.b[2]-x.b[0])*W).sort((p,q)=>p-q),q9=l=>l[Math.floor((l.length-1)*.9)];
+  const side=Math.max(q9(hs)*1.4,q9(ws)*1.4,160),w=Math.min(W,side),h=Math.min(H,side);
+  if(w*h<W*H*.72)crop=t=>{let i=boxes.findIndex(x=>x.t>=t);const q=i<0?boxes[boxes.length-1]:boxes[i],p=i>0?boxes[i-1]:q,f=q.t>p.t?(t-p.t)/(q.t-p.t):0,mid=(j,l)=>((p.b[j]+p.b[l])/2)*(1-f)+((q.b[j]+q.b[l])/2)*f;
+   return{x:Math.max(0,Math.min(W-w,mid(0,2)*W-w/2)),y:Math.max(0,Math.min(H-h,mid(1,3)*H-h/2)),w,h}};
+ }
+ return{frames:await extractFrames(v,times,1280,crop),zoomed:!!crop,note};
 }
 async function transcode(url,start,end){
  if(!window.MediaRecorder)throw new Error('no recorder');
@@ -450,6 +597,8 @@ async function transcode(url,start,end){
 const KEY='filmroom.apikey';
 function getKey(){try{return localStorage.getItem(KEY)||''}catch{return''}}
 function setKey(v){try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch{}}
+const DOCPATH=/^(players|clips|settings|teams)\/[\w.-]+$/;
+const b64Blob=v=>{const bin=atob(v.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:v.type||''})};
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const reqP=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 function openIdb(){const r=indexedDB.open('film-room',1);r.onupgradeneeded=()=>{r.result.createObjectStore('docs');r.result.createObjectStore('blobs')};return reqP(r)}
@@ -474,10 +623,27 @@ async function localBackend(){
  const downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:'saved'}}};
  const backup=async()=>{const blobs={};for(const [k,b] of await readAll(D,'blobs'))blobs[k]={type:b.type,data:await toB64(b)};return new Blob([JSON.stringify({app:'film-room',version:1,docs:Object.fromEntries(docs),blobs})],{type:'application/json'})};
  const restore=async f=>{const j=JSON.parse(await f.text());if(j?.app!=='film-room'||typeof j.docs!=='object')throw new Error('not a backup');let nb=0,nd=0;
-  for(const [k,v] of Object.entries(j.blobs||{})){const bin=atob(v.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);await putBlob(k,new Blob([u],{type:v.type||''}));nb++}
-  for(const [k,v] of Object.entries(j.docs)){if(/^(players|clips|settings)\/[\w.-]+$/.test(k)&&v&&typeof v==='object'){await reqP(store(D,'docs','readwrite').put(v,k));docs.set(k,v);nd++}}
+  for(const [k,v] of Object.entries(j.blobs||{})){await putBlob(k,b64Blob(v));nb++}
+  for(const [k,v] of Object.entries(j.docs)){if(DOCPATH.test(k)&&v&&typeof v==='object'){await reqP(store(D,'docs','readwrite').put(v,k));docs.set(k,v);nd++}}
   imgCache.clear();emit();return{docs:nd,blobs:nb}};
  return{db:{doc,collection:col},assets,downloads,sample:localSample(),backup,restore};
+}
+// Bring a website backup into the synced version: files get new ids, and anything already here is left alone.
+async function importBackup(f,say){
+ const j=JSON.parse(await f.text());if(j?.app!=='film-room'||!j.docs||typeof j.docs!=='object')throw new Error('That file isn’t a Film Room backup.');
+ const docs=Object.entries(j.docs).filter(([k,v])=>DOCPATH.test(k)&&v&&typeof v==='object'),n={docs:0,clips:0,noVideo:0,failed:0};
+ for(const [k,v] of docs.filter(([k])=>!k.startsWith('clips/'))){if((await db.doc(k).get()).exists)continue;await db.doc(k).set(v);n.docs++}
+ const clips=docs.filter(([k])=>k.startsWith('clips/'));
+ for(const [i,[k,v]] of clips.entries()){
+  say(`Bringing in video ${i+1} of ${clips.length}…`);if((await db.doc(k).get()).exists)continue;
+  try{
+   const frames=[];for(const x of v.frames||[]){const b=j.blobs?.[x.id];if(!b)throw new Error('still missing');frames.push({...x,id:(await assets.upload(b64Blob(b),{type:'image/jpeg'})).id})}
+   let videoId=null;const vb=j.blobs?.[v.videoId];
+   if(vb)try{let b=b64Blob(vb);if(!/^video\/(mp4|webm)$/.test(b.type)||b.size>30*1048576){const u=URL.createObjectURL(b);try{b=await transcode(u,0,10)}finally{URL.revokeObjectURL(u)}}videoId=(await assets.upload(b,{type:b.type.split(';')[0]})).id}catch(e){n.noVideo++}
+   await db.doc(k).set({...v,frames,videoId});n.clips++;
+  }catch(e){n.failed++}
+ }
+ return n;
 }
 // Claude feedback outside the artifact: the Anthropic TypeScript SDK in the browser, with the coach's own API key.
 let sdkP=null;
@@ -511,15 +677,17 @@ function localSample(){
 function normPose(p){if(!p||typeof p!=='object')return null;const o={};let n=0;for(const k of J){const v=p[k];if(Array.isArray(v)&&v.length>=2&&isFinite(v[0])&&isFinite(v[1])){let [x,y]=v.map(Number);if(x>1.5||y>1.5){x/=100;y/=100}o[k]=[Math.max(0,Math.min(1,x)),Math.max(0,Math.min(1,y))];n++}}return n>=6?o:null}
 const arr=(a,f)=>Array.isArray(a)?a.filter(Boolean).map(f):[];
 const str=v=>v==null?'':String(v);
-function normAnalysis(r,n){
- const ratings={};if(r?.ratings&&typeof r.ratings==='object')for(const [k,v] of Object.entries(r.ratings).slice(0,5))if(isFinite(v))ratings[str(k).slice(0,30)]=Math.max(0,Math.min(10,Math.round(+v)));
+function normAnalysis(r,n,cat){
+ const ratings={},given=Object.entries(r?.ratings&&typeof r.ratings==='object'?r.ratings:{});
+ for(const k of RUBRIC[cat]){const v=given.find(([g])=>g.trim().toLowerCase()===k.toLowerCase())?.[1];if(isNum(v))ratings[k]=Math.max(0,Math.min(100,Math.round(+v)))}
+ const seen=Object.values(ratings),grade=seen.length>=3&&r?.gradable!==false?Math.round(mean(seen)):null;
  const pr=r?.progress&&typeof r.progress==='object'?{trend:str(r.progress.trend),improved:arr(r.progress.improved,str),still_working:arr(r.progress.still_working,str),new_issues:arr(r.progress.new_issues,str)}:null;
  return{phases:arr(r?.phases,x=>({frame:+x.frame|0,phase:str(x.phase)})).filter(x=>x.frame>=1&&x.frame<=n),key_frame:Math.max(1,Math.min(n,+r?.key_frame|0||Math.ceil(n/2))),
   summary:str(r?.summary),strengths:arr(r?.strengths,str).slice(0,4),
   fixes:arr(r?.fixes,f=>({title:str(f.title),why:str(f.why),cue:str(f.cue),joint:J.includes(f.joint)?f.joint:'',drill:{name:str(f.drill?.name),how:str(f.drill?.how)},do_caption:str(f.do_caption),watch_caption:str(f.watch_caption)})).slice(0,3),headline:str(r?.headline),coach_tip:str(r?.coach_tip),
   athlete_pose:normPose(r?.athlete_pose),ideal_pose:normPose(r?.ideal_pose),
   drills:arr(r?.drills,d=>({name:str(d.name),fixes:str(d.fixes),setup:str(d.setup),reps:str(d.reps),cue:str(d.cue)})).slice(0,5),
-  plan:arr(r?.plan,w=>({week:str(w.week),focus:str(w.focus),work:str(w.work)})).slice(0,4),ratings,progress:pr};
+  plan:arr(r?.plan,w=>({week:str(w.week),focus:str(w.focus),work:str(w.work)})).slice(0,4),ratings,scale:100,grade,progress:pr};
 }
 async function fetchBlob(id){const r=await fetch(blobUrl(id));if(!r.ok)throw new Error('still missing');return r.blob()}
 async function analyze(clipId,blobs){
@@ -532,17 +700,18 @@ async function analyze(clipId,blobs){
   const lim=await sample.limits().catch(()=>null);const max=lim?.images?.maxCount||0;
   if(!max)throw{code:'images_unavailable'};
   const prev=clipsOf(c.playerId,c.category).filter(x=>x.analysis&&x.id!==clipId&&(x.date+x.createdAt)<(c.date+c.createdAt)).pop();
-  let imgs=blobs.slice(0,Math.min(blobs.length,max-(prev?1:0)));
-  let prevTxt='';
-  if(prev&&max>imgs.length){imgs.push(await fetchBlob(prev.frames[keyIdx(prev)].id));
-   prevTxt=`\nThe LAST image (image ${imgs.length}) is NOT part of this clip: it is the key frame from this player's previous ${c.category} clip on ${prev.date}. Previous feedback was: ${JSON.stringify({summary:prev.analysis.summary,fixes:prev.analysis.fixes.map(f=>f.title),ratings:prev.analysis.ratings})}. Fill "progress" by comparing.`}
-  const n=prev?imgs.length-1:imgs.length;
-  const hand=c.category==='hitting'?(p.bats==='L'?'left-handed hitter':p.bats==='S'?'switch hitter (judge the side shown)':'right-handed hitter'):(p.throws==='L'?'left-handed thrower':'right-handed thrower');
-  const sp=sport(),phases=PHASES[sp][c.category];
-  const prompt=`You are an expert ${sp==='softball'?'fastpitch softball':'baseball'} coach and movement analyst working with ${S.settings.level||'high school'} players. Analyze a short ${c.category} clip of a ${hand}${p.position?`, position ${p.position}`:''}.
-Images 1-${n} are still frames from the clip in time order (Frame 1 = image 1).${prevTxt}
+  // If this view takes fewer pictures than we have, spread the choice over the whole clip and map frame numbers back.
+  const room=Math.max(1,Math.min(blobs.length,max-(prev&&max>1?1:0))),idx=lin(0,blobs.length-1,room).map(Math.round),imgs=idx.map(i=>blobs[i]);
+  let prevTxt='',withPrev=false;
+  if(prev&&max>imgs.length)try{imgs.push(await fetchBlob(prev.frames[keyIdx(prev)].id));withPrev=true;
+   prevTxt=`\nThe LAST image (image ${imgs.length}) is NOT part of this clip: it is the key frame from this player's previous ${c.category} clip on ${prev.date}. Previous feedback was: ${JSON.stringify({summary:prev.analysis.summary,fixes:prev.analysis.fixes.map(f=>f.title),scores:pctRatings(prev.analysis)})}. Fill "progress" by comparing. Score this clip on what it shows, not on the earlier scores.`}catch(e){}
+  const n=idx.length,team=group(gidOf(p)),level=team.level||'High school';
+  const hand=c.category==='hitting'?(p.bats==='L'?'left-handed hitter':p.bats==='S'?'switch hitter (judge the side shown)':p.bats==='R'?'right-handed hitter':'hitter (work out which side from the frames)'):(p.throws==='L'?'left-handed thrower':p.throws==='R'?'right-handed thrower':'player (work out the throwing hand from the frames)');
+  const sp=team.sport||'baseball',phases=PHASES[sp][c.category];
+  const prompt=`You are an expert ${sp==='softball'?'fastpitch softball':'baseball'} coach and movement analyst working with ${level} players. Analyze a short ${c.category} clip of a ${hand}${p.position?`, position ${p.position}`:''}.
+Images 1-${n} are still frames from the clip in time order (Frame 1 = image 1). They are packed closer together around the key moment${c.slow?', and the clip is slow motion':''}. They may be zoomed in on the athlete.${prevTxt}
 ${c.focus?`Coach's note on this clip: ${c.focus}`:''}
-Give honest, specific, encouraging feedback a coach can use at practice. ${/Youth|Middle/.test(S.settings.level||'')?'Everything except summary is read by the player, a kid: use short, simple words, talk to them as you, and keep it upbeat.':'Everything except summary is read by the player: plain, direct coach talk, talking to them as you.'} The athlete may be small or far from the camera; find them in each frame. Use these phase names only: ${phases.join(', ')}.
+Give honest, specific, encouraging feedback a coach can use at practice. ${/T-ball|Youth|Middle/.test(level)?'Everything except summary is read by the player, a kid: use short, simple words, talk to them as you, and keep it upbeat.':'Everything except summary is read by the player: plain, direct coach talk, talking to them as you.'} The athlete may be small or far from the camera; find them in each frame. Use these phase names only: ${phases.join(', ')}.
 Joint keys (use exactly): ${J.join(', ')}. "r_"/"l_" mean the athlete's own right/left. Coordinates are [x,y] as fractions of the image width and height from the top-left corner (0 to 1).
 Reply with ONLY this JSON:
 {"phases":[{"frame":1,"phase":"<phase name>"}],
@@ -556,15 +725,17 @@ Reply with ONLY this JSON:
 "ideal_pose":{"head":[x,y], ... all 15 joints where they SHOULD be at this same phase with sound mechanics, same camera view, scale and body size; keep the planted foot where it is and move only what the fixes change},
 "drills":[{"name":"","fixes":"<fix title it targets>","setup":"<how to run it, little equipment>","reps":"<sets/reps or time>","cue":""}],
 "plan":[{"week":1,"focus":"","work":"<what to do and how often>"},{"week":2,...},{"week":3,...},{"week":4,...}],
-"ratings":{"<3-4 mechanics areas for ${c.category}, e.g. Balance>":<1-10>},
-"progress":${prev?'{"trend":"better|same|worse","improved":[""],"still_working":[""],"new_issues":[""]}':'null'}}
+"gradable":<true if the frames show enough of the movement to score it, else false>,
+"ratings":{${RUBRIC[c.category].map(k=>`"${k}":<0-100 or null>`).join(',')}},
+"progress":${withPrev?'{"trend":"better|same|worse","improved":[""],"still_working":[""],"new_issues":[""]}':'null'}}
+Score each ratings area on visible technique only, compared with typical ${level} players: 90-100 exceptional, 75-89 strong, 60-74 solid, 40-59 developing, under 40 just starting. Use the whole range and exact numbers, not only multiples of 5. Use null for any area the frames don't show; never guess it. Don't score speed, power, body size or anything stills can't show.
 Give exactly 3 fixes if there are 3 worth fixing, otherwise fewer (most important first), 3-4 drills (the fixes' drills first), 4 plan weeks, one phase entry per frame 1-${n}. If the frames don't clearly show the athlete doing ${c.category}, say so in summary and keep lists short.`;
-  const r=await sample.json(prompt,{images:imgs,cache:false});
-  const an=normAnalysis(r,n);
+  const r=await sample.json(prompt,{images:imgs,cache:false,modelTier:'complex'});
+  const an=normAnalysis(r,n,c.category);an.key_frame=idx[an.key_frame-1]+1;an.phases.forEach(x=>{x.frame=idx[x.frame-1]+1});
   await db.doc('clips/'+clipId).update({analysis:an,status:'done',error:'',analyzedAt:new Date().toISOString()});
   return true;
  }catch(e){
-  const msg={no_key:'Add your Claude API key in Team settings to get feedback.',bad_key:'Your Claude API key was rejected. Check it in Team settings.',sdk_load:'Couldn’t reach Claude. Check your internet connection.',not_granted:'Claude wasn’t allowed for this page.',rate_limited:'Claude usage limit reached; try again later.',images_unavailable:'This view can’t send pictures to Claude.',invalid_request:'Claude couldn’t take the request.',upstream_error:'Couldn’t reach Claude; check the connection and try again.',invalid_json:'The answer came back garbled; try Re-analyze.',refused:'Claude declined to analyze these frames.'}[e?.code]||('Analysis failed'+(e?.code?` (${e.code})`:''));
+  const msg={no_key:'Add your Claude API key in Settings to get feedback.',bad_key:'Your Claude API key was rejected. Check it in Settings.',sdk_load:'Couldn’t reach Claude. Check your internet connection.',not_granted:'Claude wasn’t allowed for this page.',rate_limited:'Claude usage limit reached; try again later.',images_unavailable:'This view can’t send pictures to Claude.',invalid_request:'Claude couldn’t take the request.',upstream_error:'Couldn’t reach Claude; check the connection and try again.',invalid_json:'The answer came back garbled; try Re-analyze.',refused:'Claude declined to analyze these frames.'}[e?.code]||('Analysis failed'+(e?.code?` (${e.code})`:''));
   const detail=e?.message&&/invalid_request|upstream_error|bad_key/.test(e?.code)?' Claude said: '+String(e.message).slice(0,200):'';
   toast(msg,8000);await db.doc('clips/'+clipId).update({status:'error',error:msg+detail}).catch(()=>{});return msg+detail;
  }finally{S.busy.delete(clipId);render();refreshClipDlg()}
@@ -576,13 +747,13 @@ function openClip(id){CLIP=id;const c=S.clips.find(x=>x.id===id);if(!c)return;$(
 function refreshClipDlg(){
  if(!CLIP)return;
  const c=S.clips.find(x=>x.id===CLIP);if(!c){if($('clipDlg').open)$('clipDlg').close();return}
- const p=player(c.playerId);$('clipTitle').textContent=`${p?.name||''} · ${catL(c.category)} · ${sdate(c.date)}`;
+ const p=player(c.playerId);$('clipTitle').textContent=`${p?.name||''} · ${LAB[c.category]} · ${fdate(c.date)}`;
  const ki=keyIdx(c),an=c.analysis;const vid=$('clipBody').querySelector('video');const keepVid=vid&&vid.dataset.id===c.videoId;
  const html=`${c.videoId?(keepVid?'':`<video data-id="${esc(c.videoId)}" src="${blobUrl(esc(c.videoId))}" controls playsinline loop style="width:100%;max-height:46vh;background:#000;border-radius:10px"></video>`):'<p class="note">Video wasn’t stored for this clip; stills are below.</p>'}
  <div class="frames">${(c.frames||[]).map((f,i)=>`<figure class="${i===ki&&an?'key':''}"><img alt="Frame ${i+1}" src="${blobUrl(esc(f.id))}"><figcaption>${esc(an?.phases?.find(x=>x.frame===i+1)?.phase||('Frame '+(i+1)))}</figcaption></figure>`).join('')}</div>
  ${c.focus?`<p><b>Focus:</b> ${esc(c.focus)}</p>`:''}
  <p class="note">${esc(statusL(c))}${an?'':' — tap Analyze to try again'}</p>${!an&&c.error?`<p class="banner">${esc(c.error)}</p>`:''}
- ${an?`<p>${esc(an.summary)}</p><ol class="fixes">${an.fixes.map(f=>`<li><div><b>${esc(f.title)}</b><br>${esc(f.why)}<br><span class="cue">“${esc(f.cue)}”</span></div></li>`).join('')}</ol>`:''}`;
+ ${an?`${clipGrade(c)!=null?`<p class="trend">Grade: ${clipGrade(c)}%</p>`:''}<p>${esc(an.summary)}</p><h3>What to work on</h3><ol class="fixes">${an.fixes.map(f=>`<li><div><b>${esc(f.title)}</b><br>${esc(f.why)}<br><span class="cue">“${esc(f.cue)}”</span></div></li>`).join('')}</ol>`:''}`;
  if(keepVid){[...$('clipBody').children].forEach(ch=>{if(ch!==vid)ch.remove()});vid.insertAdjacentHTML('afterend',html)}else $('clipBody').innerHTML=html;
  $('clipRe').disabled=S.busy.has(c.id)||!sample||!assets;$('clipRe').textContent=S.busy.has(c.id)?'Analyzing…':an?'Re-analyze':'Analyze';
  $('clipDel').classList.toggle('hide',!assets);$('clipPdf').classList.toggle('hide',!an);
@@ -596,7 +767,7 @@ async function deleteClip(c){try{await db.doc('clips/'+c.id).delete();for(const 
 
 /* ---------- roster ---------- */
 let PARSED=[];
-function openRoster(){$('rosterText').value='';$('rosterPrev').innerHTML='';$('rosterMsg').textContent='';$('rosterAdd').disabled=true;PARSED=[];$('rosterPhotoLbl').classList.toggle('hide',!sample);$('rosterDlg').showModal()}
+function openRoster(){$('rosterText').value='';$('rosterPrev').innerHTML='';$('rosterMsg').textContent='';$('rosterAdd').disabled=true;PARSED=[];$('rosterPhotoLbl').classList.toggle('hide',!sample);$('rosterTitle').textContent='Add players to '+group(S.gid).name;$('rosterDlg').showModal()}
 const POS=/^(P|C|1B|2B|3B|SS|LF|CF|RF|DH|IF|OF|UT|INF|UTIL|RHP|LHP)([\/-].*)?$/i;
 function parseRoster(text){
  let rows=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>(l.includes('\t')?l.split('\t'):l.split(/[,;]/)).map(c=>c.trim().replace(/^"|"$/g,'')));
@@ -608,7 +779,7 @@ function parseRoster(text){
   return o}).filter(o=>o.name&&o.name.length<60);
 }
 function showParsed(){
- const ex=new Set(S.players.map(p=>p.name.toLowerCase()));
+ const ex=new Set(playersOf(S.gid).map(p=>p.name.toLowerCase()));
  $('rosterPrev').innerHTML=PARSED.length?`<table><thead><tr><th></th><th>#</th><th>Name</th><th>Pos</th><th>B/T</th></tr></thead><tbody>${PARSED.map((o,i)=>`<tr><td><input type="checkbox" data-i="${i}" ${ex.has(o.name.toLowerCase())?'':'checked'} aria-label="Add ${esc(o.name)}"></td><td>${esc(o.number)}</td><td>${esc(o.name)}${ex.has(o.name.toLowerCase())?' <span class="note">(already on roster)</span>':''}</td><td>${esc(o.position)}</td><td>${esc((o.bats||'–')+'/'+(o.throws||'–'))}</td></tr>`).join('')}</tbody></table>`:'';
  $('rosterAdd').disabled=!PARSED.length;$('rosterMsg').textContent=PARSED.length?`${PARSED.length} players found. Untick anyone you don’t want.`:'No players found. Put one player per line.';
 }
@@ -622,19 +793,70 @@ $('rosterPhoto').onchange=async e=>{const f=e.target.files[0];e.target.value='';
 $('rosterAdd').onclick=async()=>{
  const pick=[...$('rosterPrev').querySelectorAll('input[data-i]:checked')].map(i=>PARSED[+i.dataset.i]);if(!pick.length)return;
  $('rosterAdd').disabled=true;let n=0;
- try{for(const o of pick){await db.collection('players').add({...o,bats:/^[RLS]$/.test(o.bats)?o.bats:'R',throws:/^[RL]$/.test(o.throws)?o.throws:'R',createdAt:new Date().toISOString()});n++}$('rosterDlg').close();toast(`Added ${n} players`)}
+ try{for(const o of pick){await db.collection('players').add({...o,teamId:S.gid,bats:/^[RLS]$/.test(o.bats)?o.bats:'',throws:/^[RL]$/.test(o.throws)?o.throws:'',createdAt:new Date().toISOString()});n++}$('rosterDlg').close();toast(`Added ${n} players`)}
  catch(e){toast(`Added ${n}; the rest didn’t save (${e?.code||'error'})`);$('rosterAdd').disabled=false}
 };
 
 /* ---------- player edit & settings ---------- */
 let EDIT=null;
-function openPlayer(p){EDIT=p.id;$('pName').value=p.name||'';$('pNum').value=p.number||'';$('pPos').value=p.position||'';$('pBats').value=p.bats||'R';$('pThrows').value=p.throws||'R';$('playerDlg').showModal()}
-$('pSave').onclick=async()=>{if(!$('pName').value.trim())return toast('Enter a name');try{await db.doc('players/'+EDIT).update({name:$('pName').value.trim(),number:$('pNum').value.trim(),position:$('pPos').value.trim().toUpperCase(),bats:$('pBats').value,throws:$('pThrows').value});$('playerDlg').close()}catch(e){toast('Couldn’t save')}};
-$('pDel').onclick=async()=>{const p=player(EDIT);if(!p)return;const cs=clipsOf(p.id);if(!await ask(`Remove ${p.name}?`,cs.length?`Their ${cs.length} clips and feedback are deleted too.`:'','Remove'))return;$('playerDlg').close();for(const c of cs)await deleteClip(c);await db.doc('players/'+p.id).delete().catch(()=>toast('Couldn’t remove'));S.view='roster';$('main').innerHTML='';render()};
-$('settingsBtn').onclick=()=>{const s=S.settings;$('sTeam').value=s.team||'';$('sCoach').value=s.coach||'';$('sSport').value=s.sport||'baseball';$('sLevel').value=s.level||'High school';$('localBox').classList.toggle('hide',!LOCAL);$('syncNote').classList.toggle('hide',LOCAL);if(LOCAL)$('sKey').value=getKey();$('setDlg').showModal()};
+function openPlayer(p){EDIT=p.id;$('pName').value=p.name||'';$('pNum').value=p.number||'';$('pPos').value=p.position||'';$('pBats').value=p.bats||'';$('pThrows').value=p.throws||'';
+ $('pTeam').innerHTML=[['Teams',groups('team')],['Tryouts',groups('tryout')]].filter(x=>x[1].length).map(([l,gs])=>`<optgroup label="${l}">${gs.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</optgroup>`).join('');$('pTeam').value=gidOf(p);
+ for(const [id,k] of GR)$(id).value=p.grades?.[k]??'';$('playerDlg').showModal()}
+const GR=[['gH','hitting'],['gP','pitching'],['gD','defense']];
+$('pSave').onclick=async()=>{
+ const p=player(EDIT);if(!p)return;if(!$('pName').value.trim())return toast('Enter a name');
+ const grades={};for(const [id,k] of GR){const v=$(id).value.trim().replace('%','');if(v&&!(isNum(v)&&+v>=0&&+v<=100))return toast('Grades go from 0 to 100');grades[k]=v?Math.round(+v):null}
+ const from=gidOf(p),teamId=$('pTeam').value||from,d={name:$('pName').value.trim(),number:$('pNum').value.trim(),position:$('pPos').value.trim().toUpperCase(),bats:$('pBats').value,throws:$('pThrows').value,teamId,grades};
+ if(teamId!==from&&group(from).kind==='tryout')d.tryoutId=from;
+ try{await db.doc('players/'+EDIT).update(d);$('playerDlg').close()}catch(e){toast('Couldn’t save')}};
+async function removePlayer(p){for(const c of clipsOf(p.id))await deleteClip(c);await db.doc('players/'+p.id).delete()}
+$('pDel').onclick=async()=>{const p=player(EDIT);if(!p)return;const n=clipsOf(p.id).length;if(!await ask(`Remove ${p.name}?`,n?`Their ${count(n,'video')} and feedback are deleted too.`:'','Remove'))return;$('playerDlg').close();try{await removePlayer(p);go('group')}catch(e){toast('Couldn’t remove')}};
+let GEDIT=null;
+function openGroup(g,kind){kind=g?.kind||kind||'team';GEDIT={id:g?.id||null,kind};const tr=kind==='tryout',w=tr?'tryout':'team';$('setTitle').textContent=(g?'Edit ':'New ')+w;$('sTeam').placeholder=tr?'10U spring tryout':'Varsity Baseball';
+ $('sTeam').value=g?.name||'';$('sCoach').value=g?.coach||'';$('sSport').value=g?.sport||S.main.sport||'baseball';$('sLevel').value=g?.level||'High school';$('sDate').value=g?.date||today();$('sDateBox').classList.toggle('hide',!tr);$('sDel').classList.toggle('hide',!g);$('sDel').textContent='Delete '+w;$('setDlg').showModal()}
+$('sSave').onclick=async()=>{
+ if(!db||!GEDIT)return;const name=$('sTeam').value.trim();if(!name)return toast('Enter a name');const d={name,coach:$('sCoach').value.trim(),sport:$('sSport').value,level:$('sLevel').value};
+ try{
+  if(GEDIT.id==='main')await db.doc('settings/team').set({team:name,coach:d.coach,sport:d.sport,level:d.level});
+  else{d.kind=GEDIT.kind;if(d.kind==='tryout')d.date=$('sDate').value||today();
+   if(GEDIT.id)await db.doc('teams/'+GEDIT.id).update(d);else{const r=await db.collection('teams').add({...d,createdAt:new Date().toISOString()});if(!S.teams.some(t=>t.id===r.id))S.teams.push({id:r.id,...d});$('setDlg').close();return go('group',{gid:r.id,tab:d.kind,q:''})}}
+  $('setDlg').close()}catch(e){toast('Couldn’t save ('+(e?.code||'error')+')')}};
+$('sDel').onclick=async()=>{const {id}=GEDIT,g=group(id),ps=S.players.filter(p=>gidOf(p)===id),n=ps.reduce((a,p)=>a+clipsOf(p.id).length,0);
+ if(!await ask(`Delete ${g.name}?`,ps.length?`This also deletes its ${count(ps.length,'player')} and ${count(n,'video')} for good. Players you moved to another team are kept.`:''))return;
+ $('setDlg').close();try{for(const p of ps)await removePlayer(p);await db.doc(id==='main'?'settings/team':'teams/'+id).delete();go('home',{gid:null})}catch(e){toast('Couldn’t delete everything; try again')}};
+
+/* ---------- settings ---------- */
+$('guideBtn').onclick=()=>$('guideDlg').showModal();
+$('settingsBtn').onclick=()=>{$('localBox').classList.toggle('hide',!LOCAL);$('cloudBox').classList.toggle('hide',LOCAL);$('rsMsg').textContent='';if(LOCAL)$('sKey').value=getKey();
+ $('usage').textContent='';if(!LOCAL&&assets)assets.list().then(({usage:u})=>{$('usage').textContent=`Storage used: ${Math.round(u.bytes/1048576)} of ${Math.round(u.maxBytes/1048576)} MB, ${u.files} of ${u.maxFiles} files. Each video uses about 13 files.`}).catch(()=>{});$('appDlg').showModal()};
+$('keySave').onclick=()=>{setKey($('sKey').value.trim());keyBanner();toast('Saved on this device')};
 $('bkBtn').onclick=async()=>{const b=$('bkBtn');b.disabled=true;b.textContent='Packing…';try{const blob=await LB.backup();await downloads.save({filename:`film-room-backup-${today()}.json`,data:blob});toast('Backup saved')}catch(e){toast('Backup failed')}finally{b.disabled=false;b.textContent='Back up all data'}};
-$('rsIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!await ask('Restore this backup?','Players and clips from the file are added to this device. Ones already here with the same ID are replaced.','Restore'))return;try{const n=await LB.restore(f);toast(`Restored ${n.docs} records and ${n.blobs} videos/stills`);$('setDlg').close()}catch(err){toast('That file isn’t a Film Room backup')}};
-$('sSave').onclick=async()=>{if(LOCAL){setKey($('sKey').value.trim());keyBanner()}if(!db)return $('setDlg').close();try{await db.doc('settings/team').set({team:$('sTeam').value.trim(),coach:$('sCoach').value.trim(),sport:$('sSport').value,level:$('sLevel').value});$('setDlg').close()}catch(e){toast('Couldn’t save settings')}};
+$('rsIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(!LOCAL&&(!db||!assets))return toast('You need edit access to restore');
+ if(!await ask('Restore this backup?',LOCAL?'Players and videos from the file are added to this device. Ones already here with the same ID are replaced.':'Players and videos from the file are added to your synced data. Anything already here is left alone.','Restore'))return;
+ const say=t=>{$('rsMsg').textContent=t};
+ try{say('Reading the file…');if(LOCAL){const n=await LB.restore(f);say(`Restored ${n.docs} records and ${n.blobs} videos and stills.`)}
+  else{const n=await importBackup(f,say);say(`Done. Added ${count(n.clips,'video')}.`+(n.noVideo?` ${n.noVideo} came in as stills only, because this browser couldn’t convert the video.`:'')+(n.failed?` ${n.failed} didn’t come in; restore the file again to retry.`:''))}}
+ catch(err){say(err?.message||'Restore stopped ('+(err?.code||'error')+'). Try again; nothing is added twice.')}};
+
+/* ---------- tryout exports ---------- */
+const tryRows=()=>sortPlayers(playersOf(S.gid)).map(p=>({p,g:['hitting','pitching','defense'].map(c=>grade(p,c,true)),o:overall(p,true)})).sort((a,b)=>(b.o?.v??-1)-(a.o?.v??-1));
+async function tryCsv(){
+ const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+ const rows=[['Number','Name','Position','Hitting %','Pitching %','Fielding %','Overall %','Skills graded'],...tryRows().map(({p,g,o})=>[p.number,p.name,p.position,...g.map(x=>x?.v),o?.v,o?.n||0])];
+ if(!downloads)return toast('Saving files isn’t available in this view.');
+ try{await downloads.save({filename:(group(S.gid).name+' grades').replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.csv',data:'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')})}catch(e){if(e?.code!=='declined')toast('File wasn’t saved')}
+}
+async function tryPdf(){
+ const rows=tryRows(),g=group(S.gid);if(!rows.length)return toast('Add players first');const b=$('tryPdf');b.disabled=true;
+ try{const JP=await loadPdf(),doc=new JP({unit:'pt',format:'letter'}),T=sheetTools(doc),PER=20,pages=Math.ceil(rows.length/PER);
+  for(let k=0;k<pages;k++){if(k)doc.addPage();T.header('Tryout',g.name,[g.level,'Ranked by overall grade'].filter(Boolean).join(' - ').replace(/\u2013/g,'-'),[g.coach?'Coach '+g.coach:'',fdate(g.date||today())]);
+   const X=[290,360,430,510];T.font('bold',10);T.ink('navy');doc.text('Player',62,134);['Hitting','Pitching','Fielding','Overall'].forEach((t,i)=>doc.text(t,X[i],134,{align:'center'}));
+   rows.slice(k*PER,k*PER+PER).forEach(({p,g:gs,o},i)=>{const y=142+i*29;T.card(34,y,544,26);T.font('normal',9);T.ink('muted');doc.text(o?String(k*PER+i+1):'-',46,y+17);T.font('bold',11);T.ink('navy');doc.text(T.wrap((p.number?'#'+p.number+' ':'')+p.name,195)[0]||'',62,y+17);
+    gs.forEach((x,j)=>{T.font('normal',11);T.ink('ink');doc.text(x?x.v+'%'+(x.src==='coach'?'*':''):'-',X[j],y+17,{align:'center'})});T.font('bold',12.5);doc.text(o?o.v+'%':'-',X[3],y+17,{align:'center'});if(o&&o.n<3){T.font('normal',8);T.ink('muted');doc.text(o.n+' of 3',X[3]+30,y+17,{align:'center'})}});
+   T.font('normal',8.5);T.ink('muted');doc.text(T.wrap('Video grades score visible technique for the level, not speed, power or results. Treat grades within a few points as a tie. * = grade entered by the coach. Overall averages the skills graded so far.',544),34,746);}
+  await savePdf(doc,g.name+' grades')}catch(e){toast(e?.message||'Couldn’t build the PDF')}finally{b.disabled=false}
+}
 
 /* ---------- PDF ("Level Up" sheets) ---------- */
 let pdfLib=null;
@@ -677,8 +899,8 @@ async function levelUpSheet(doc,p,cat,A,B,first,indexPage){
  if(!first)doc.addPage();
  const T=sheetTools(doc),an=B.analysis,page=doc.getNumberOfPages(),fixes=(an.fixes||[]).slice(0,3),n=Math.max(1,fixes.length);
  const pics=await Promise.all(fixes.flatMap((f,i)=>[cropStill(B,'target',i).catch(()=>null),cropStill(B,'now',i).catch(()=>null)]));
- const who=[(p.number?'#'+p.number+' ':'')+p.name,[catL(cat),fdate(B.date)].join(' - ')];
- T.header(catL(cat),LEVEL_TITLE[cat]||'Level Up',an.headline||`${n} thing${n>1?'s':''} to work on. Practice one at a time!`,who);
+ const who=[(p.number?'#'+p.number+' ':'')+p.name,[LAB[cat],fdate(B.date)].join(' - ')];
+ T.header(LAB[cat],LEVEL_TITLE[cat]||'Level Up',an.headline||`${n} thing${n>1?'s':''} to work on. Practice one at a time!`,who);
  const backLink=()=>{if(indexPage){T.font('bold',9);doc.setTextColor(214,222,236);doc.text('< Team index',578,96,{align:'right'});doc.link(520,86,58,14,{pageNumber:indexPage,top:0})}};backLink();
  let y=124;
  const st=(an.strengths||[]).slice(0,3),cw=(544-28)/Math.max(1,st.length);
@@ -718,7 +940,7 @@ async function levelUpSheet(doc,p,cat,A,B,first,indexPage){
  ['Practice about 10 minutes a day.','Do one drill from this sheet each day.','Say your cue out loud before each rep!'].forEach((t,i)=>{T.font('bold',10.5);doc.text((i+1)+'.',50,y+46+i*15);T.font('normal',10.5);doc.text(t,64,y+46+i*15)});
  y+=102;
  const drills=fixes.map((f,i)=>fixDrill(an,f,i).name||f.title).filter(Boolean);
- const gh=60+drills.length*44;T.card(34,y,544,gh);T.font('bold',15);T.ink('navy');doc.text(catL(cat),50,y+26);T.font('bold',8);doc.text('Drill',50,y+46);
+ const gh=60+drills.length*44;T.card(34,y,544,gh);T.font('bold',15);T.ink('navy');doc.text(LAB[cat],50,y+26);T.font('bold',8);doc.text('Drill',50,y+46);
  const bx=i=>252+i*46;for(let d=0;d<7;d++)doc.text('Day '+(d+1),bx(d)+19,y+46,{align:'center'});
  drills.forEach((d,r)=>{const ry=y+56+r*44;T.font('normal',10.5);T.ink('ink');doc.text(T.wrap(d,190).slice(0,2),50,ry+20);T.stroke('navy');doc.setLineWidth(1.6);for(let k=0;k<7;k++)doc.roundedRect(bx(k),ry,38,38,6,6,'S')});
  T.dashed(792-34-38,'Video check:','Film again next week from the same spot. See how much better you got!');
@@ -731,11 +953,11 @@ async function savePdf(doc,name){
 }
 async function playerPdf(p,cat,A,B,btn){
  const label=btn.textContent;btn.disabled=true;btn.textContent='Building PDF…';
- try{const JP=await loadPdf();const doc=new JP({unit:'pt',format:'letter'});await levelUpSheet(doc,p,cat,A,B,true);await savePdf(doc,`${p.name} ${catL(cat)} ${B.date}`)}
+ try{const JP=await loadPdf();const doc=new JP({unit:'pt',format:'letter'});await levelUpSheet(doc,p,cat,A,B,true);await savePdf(doc,`${p.name} ${LAB[cat]} ${B.date}`)}
  catch(e){toast(e?.message||'Couldn’t build the PDF')}finally{btn.disabled=false;btn.textContent=label}
 }
 async function teamPdf(){
- const jobs=[];for(const p of sortPlayers(S.players))for(const c of CATS){const d=clipsOf(p.id,c.k).filter(x=>x.analysis);if(d.length)jobs.push({p,cat:c.k,A:d.length>1?d[0]:null,B:d[d.length-1]})}
+ const jobs=[];for(const p of sortPlayers(playersOf(S.gid)))for(const c of CATS){const d=clipsOf(p.id,c.k).filter(x=>x.analysis);if(d.length)jobs.push({p,cat:c.k,A:d.length>1?d[0]:null,B:d[d.length-1]})}
  if(!jobs.length)return toast('No analyzed clips yet');
  const b=$('teamPdf');b.disabled=true;
  try{
@@ -749,7 +971,7 @@ async function teamPdf(){
    for(const j of jobs.slice(k*PER,k*PER+PER)){
     const h=84;T.card(34,y,544,h);T.fill('navy');doc.roundedRect(48,y+14,40,40,8,8,'F');T.font('bold',16);T.ink('white');doc.text(pt(j.p.number||'-'),68,y+40,{align:'center'});
     T.font('bold',13.5);T.ink('navy');doc.text(T.wrap(j.p.name,150)[0],98,y+30);doc.link(48,y+10,200,30,{pageNumber:j.page,top:0});
-    T.pill(catL(j.cat),98,y+40,'orange','navy',7.5);T.font('normal',8.5);T.ink('muted');doc.text(fdate(j.B.date)+(j.A?' (vs '+sdate(j.A.date)+')':''),98,y+66);
+    T.pill(LAB[j.cat],98,y+40,'orange','navy',7.5);T.font('normal',8.5);T.ink('muted');doc.text(fdate(j.B.date)+(j.A?' (vs '+sdate(j.A.date)+')':''),98,y+66);
     (j.B.analysis.fixes||[]).slice(0,3).forEach((f,i)=>{const fy=y+24+i*20;T.fill('orange');doc.circle(268,fy-3.5,7,'F');T.font('bold',8.5);T.ink('navy');doc.text(String(i+1),268,fy-0.5,{align:'center'});
      T.font('bold',10.5);doc.setTextColor(28,78,160);const t=T.wrap(f.title,280)[0]||'';doc.text(t,282,fy);const tw=doc.getTextWidth(t);doc.setDrawColor(28,78,160);doc.setLineWidth(.6);doc.line(282,fy+1.8,282+tw,fy+1.8);
      doc.link(260,fy-11,tw+26,16,{pageNumber:j.page,top:j.ys[i]-6})});
@@ -758,10 +980,10 @@ async function teamPdf(){
    T.font('normal',8);T.ink('muted');doc.text(`Index page ${k+1} of ${ip} - ${jobs.length} reports`,34,780);
   }
   await savePdf(doc,`${S.settings.team||'Team'} improvement plan ${today()}`)}
- catch(e){toast(e?.message||'Couldn’t build the PDF')}finally{b.disabled=false;b.textContent='Team PDF'}
+ catch(e){toast(e?.message||'Couldn’t build the PDF')}finally{b.disabled=false;b.textContent='Player sheets PDF'}
 }
 
-addEventListener('claude:export',e=>e.detail?.setRows?.('#rosterList',sortPlayers(S.players).map(p=>({Number:p.number,Name:p.name,Position:p.position,Pitching:clipsOf(p.id,'pitching').length,Hitting:clipsOf(p.id,'hitting').length,Defense:clipsOf(p.id,'defense').length}))));
+addEventListener('claude:export',e=>e.detail?.setRows?.('#rosterList',tryRows().map(({p,g,o})=>({Number:p.number,Name:p.name,Position:p.position,Hitting:g[0]?g[0].v+'%':'',Pitching:g[1]?g[1].v+'%':'',Fielding:g[2]?g[2].v+'%':'',Overall:o?o.v+'%':''}))));
 render();boot();
 }
 </script>
