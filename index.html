@@ -157,7 +157,7 @@ th,td{text-align:start;padding:6px;border-bottom:1px solid var(--line)}
  <div class="dh"><h2 id="clipTitle">Clip</h2><button class="btn ghost" data-close type="button">Close</button></div>
  <div class="db" id="clipBody"></div>
  <div class="db"><label>Coach notes<textarea id="clipNotes" placeholder="Anything you saw or told the player"></textarea></label></div>
- <div class="df"><button class="btn" id="clipDel" type="button">Delete clip</button><button class="btn" id="clipRe" type="button">Re-analyze</button><button class="btn pri" id="clipSaveNotes" type="button">Save notes</button></div>
+ <div class="df"><button class="btn" id="clipDel" type="button">Delete clip</button><button class="btn" id="clipRe" type="button">Re-analyze</button><button class="btn" id="clipPdf" type="button">PDF for this video</button><button class="btn pri" id="clipSaveNotes" type="button">Save notes</button></div>
 </dialog>
 
 <dialog id="rosterDlg">
@@ -329,7 +329,7 @@ function renderPlayer(){
  const dr=$('drop');if(dr){dr.ondragover=e=>{e.preventDefault();dr.classList.add('over')};dr.ondragleave=()=>dr.classList.remove('over');dr.ondrop=e=>{e.preventDefault();dr.classList.remove('over');const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('video')||/\.(mov|mp4|webm|m4v)$/i.test(f.name));f?openNew(f):toast('Drop a video file')}}
  if($('selA'))$('selA').onchange=e=>{S.cmp[key].a=e.target.value;S.cmp[key].manual=true;render()};
  if($('selB'))$('selB').onchange=e=>{S.cmp[key].b=e.target.value;S.cmp[key].manual=true;render()};
- if($('pdfBtn'))$('pdfBtn').onclick=()=>playerPdf(p,cat,hasCmp?A:null,B);
+ if($('pdfBtn'))$('pdfBtn').onclick=()=>playerPdf(p,cat,hasCmp?A:null,B,$('pdfBtn'));
  drawAll(m);
 }
 const statusL=c=>c.analysis?'Analyzed':S.busy.has(c.id)?'Analyzing…':c.status==='error'?'Analysis failed':'Not analyzed';
@@ -354,7 +354,7 @@ function ratingsHtml(a,b){
 const imgCache=new Map();
 function loadImg(id){if(!imgCache.has(id))imgCache.set(id,new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>{imgCache.delete(id);rej(new Error('image'))};i.src=blobUrl(id)}));return imgCache.get(id)}
 function drawAll(root){root.querySelectorAll('canvas[data-clip]').forEach(cv=>{const c=S.clips.find(x=>x.id===cv.dataset.clip);if(c)drawStill(cv,c,cv.dataset.mode).catch(()=>{})})}
-async function drawStill(cv,c,mode,maxW){
+async function drawStill(cv,c,mode,maxW,o={}){
  const f=c.frames?.[keyIdx(c)];if(!f)return;
  const img=await loadImg(f.id);
  let w=img.naturalWidth,h=img.naturalHeight;if(maxW&&w>maxW){h=Math.round(h*maxW/w);w=maxW}
@@ -366,9 +366,9 @@ async function drawStill(cv,c,mode,maxW){
   g.setLineDash([]);g.fillStyle=col;for(const k of J){const A=P(p,k);if(A){g.beginPath();g.arc(A[0],A[1],k==='head'?width*2.4:width*1.1,0,7);k==='head'?g.stroke():g.fill()}}g.restore()};
  if(mode==='now'){
   skel(an.athlete_pose,'#ff7a3d',lw);
-  (an.fixes||[]).forEach((fx,i)=>{const A=P(an.athlete_pose,fx.joint);if(!A)return;const r=lw*3.6;g.save();g.fillStyle='#ff7a3d';g.strokeStyle='#fff';g.lineWidth=lw/2;g.beginPath();g.arc(A[0]+r*1.4,A[1]-r*1.4,r,0,7);g.fill();g.stroke();g.fillStyle='#14202a';g.font=`700 ${r*1.3}px "Barlow Condensed",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),A[0]+r*1.4,A[1]-r*1.4+1);g.restore()});
+  (an.fixes||[]).forEach((fx,i)=>{if(o.focus!=null&&o.focus!==i)return;const A=P(an.athlete_pose,fx.joint);if(!A)return;if(o.focus!=null){g.save();g.strokeStyle='#ff3b1f';g.lineWidth=lw*1.1;g.beginPath();g.arc(A[0],A[1],lw*9,0,7);g.stroke();g.restore()}const r=lw*3.6;g.save();g.fillStyle='#ff7a3d';g.strokeStyle='#fff';g.lineWidth=lw/2;g.beginPath();g.arc(A[0]+r*1.4,A[1]-r*1.4,r,0,7);g.fill();g.stroke();g.fillStyle='#14202a';g.font=`700 ${r*1.3}px "Barlow Condensed",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),A[0]+r*1.4,A[1]-r*1.4+1);g.restore()});
  }else if(mode==='target'){
-  g.fillStyle='rgba(8,14,18,.5)';g.fillRect(0,0,w,h);
+  g.fillStyle=o.light?'rgba(8,14,18,.25)':'rgba(8,14,18,.5)';g.fillRect(0,0,w,h);
   skel(an.athlete_pose,'rgba(255,122,61,.55)',lw*.7,[lw*1.5,lw*1.5]);
   skel(an.ideal_pose,'#26e09b',lw*1.2);
   if(an.athlete_pose&&an.ideal_pose){g.save();g.strokeStyle='#fff';g.fillStyle='#fff';g.lineWidth=lw*.6;
@@ -418,8 +418,8 @@ $('newSave').onclick=async()=>{
  N.saving=false;URL.revokeObjectURL(N.url);
  if(!sample){set(2,'bad','Analysis isn’t available in this view; open the clip later to analyze');return}
  set(2,'run','Analyzing mechanics (about 30–60 s)…');
- const ok=await analyze(clipRef.id,frames.map(f=>f.blob));
- set(2,ok?'ok':'bad',ok?'Feedback ready':'Analysis didn’t finish; open the clip to try again');
+ const res=await analyze(clipRef.id,frames.map(f=>f.blob)),ok=res===true;
+ set(2,ok?'ok':'bad',ok?'Feedback ready':'Analysis didn’t finish: '+res+' The video is saved; open it later to try again.');
  if(ok){S.cat=cat;setTimeout(()=>{$('newDlg').close();render()},700)}
 };
 function seekTo(v,t){return new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('Seek timed out')),8000);v.onseeked=()=>{clearTimeout(to);res()};v.currentTime=t})}
@@ -427,7 +427,7 @@ async function loadVideo(url){const v=document.createElement('video');v.muted=tr
  await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error('Video can’t be read in this browser'));setTimeout(()=>rej(new Error('Video load timed out')),15000)});
  try{await v.play();v.pause()}catch{}return v}
 async function extractFrames(url,start,end,n){
- const v=await loadVideo(url);const sc=Math.min(1,900/Math.max(v.videoWidth,v.videoHeight));
+ const v=await loadVideo(url);const sc=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));
  const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);const g=c.getContext('2d');const out=[];
  const span=end-start;
  for(let i=0;i<n;i++){const t=start+span*(0.06+0.88*i/(n-1));await seekTo(v,Math.min(t,v.duration-0.05));g.drawImage(v,0,0,c.width,c.height);
@@ -497,8 +497,10 @@ function localSample(){
   const content=[];for(const b of [].concat(o.images?[...o.images]:[])){const j=await forClaude(b);content.push({type:'image',source:{type:'base64',media_type:j.type,data:await toB64(j)}})}
   content.push({type:'text',text:prompt});
   let r;
-  try{r=await client.beta.messages.create({model:'claude-opus-5-5',max_tokens:16000,output_config:{effort:'medium'},betas:['server-side-fallback-2026-07-01'],fallbacks:'default',messages:[{role:'user',content}]})}
-  catch(e){const st=e?.status;throw{code:st===401||st===403?'bad_key':st===429?'rate_limited':st===400?'invalid_request':'upstream_error',message:e?.message}}
+  const base={model:'claude-opus-5-5',max_tokens:16000,output_config:{effort:'medium'},messages:[{role:'user',content}]};
+  const fail=e=>{const st=e?.status;return{code:st===401||st===403?'bad_key':st===429?'rate_limited':st===400?'invalid_request':'upstream_error',message:e?.error?.error?.message||e?.message||String(e)}};
+  try{r=await client.beta.messages.create({...base,betas:['server-side-fallback-2026-07-01'],fallbacks:'default'})}
+  catch(e){if(e?.status!==400||!/fallback|beta/i.test(e?.message||''))throw fail(e);try{r=await client.messages.create(base)}catch(e2){throw fail(e2)}}
   if(r.stop_reason==='refusal')throw{code:'refused'};
   return parseLoose(r.content.filter(b=>b.type==='text').map(b=>b.text).join(''));
  };
@@ -514,7 +516,7 @@ function normAnalysis(r,n){
  const pr=r?.progress&&typeof r.progress==='object'?{trend:str(r.progress.trend),improved:arr(r.progress.improved,str),still_working:arr(r.progress.still_working,str),new_issues:arr(r.progress.new_issues,str)}:null;
  return{phases:arr(r?.phases,x=>({frame:+x.frame|0,phase:str(x.phase)})).filter(x=>x.frame>=1&&x.frame<=n),key_frame:Math.max(1,Math.min(n,+r?.key_frame|0||Math.ceil(n/2))),
   summary:str(r?.summary),strengths:arr(r?.strengths,str).slice(0,4),
-  fixes:arr(r?.fixes,f=>({title:str(f.title),why:str(f.why),cue:str(f.cue),joint:J.includes(f.joint)?f.joint:''})).slice(0,4),
+  fixes:arr(r?.fixes,f=>({title:str(f.title),why:str(f.why),cue:str(f.cue),joint:J.includes(f.joint)?f.joint:'',drill:{name:str(f.drill?.name),how:str(f.drill?.how)},do_caption:str(f.do_caption),watch_caption:str(f.watch_caption)})).slice(0,3),headline:str(r?.headline),coach_tip:str(r?.coach_tip),
   athlete_pose:normPose(r?.athlete_pose),ideal_pose:normPose(r?.ideal_pose),
   drills:arr(r?.drills,d=>({name:str(d.name),fixes:str(d.fixes),setup:str(d.setup),reps:str(d.reps),cue:str(d.cue)})).slice(0,5),
   plan:arr(r?.plan,w=>({week:str(w.week),focus:str(w.focus),work:str(w.work)})).slice(0,4),ratings,progress:pr};
@@ -540,28 +542,31 @@ async function analyze(clipId,blobs){
   const prompt=`You are an expert ${sp==='softball'?'fastpitch softball':'baseball'} coach and movement analyst working with ${S.settings.level||'high school'} players. Analyze a short ${c.category} clip of a ${hand}${p.position?`, position ${p.position}`:''}.
 Images 1-${n} are still frames from the clip in time order (Frame 1 = image 1).${prevTxt}
 ${c.focus?`Coach's note on this clip: ${c.focus}`:''}
-Give honest, specific, encouraging feedback a coach can use at practice. Use these phase names only: ${phases.join(', ')}.
+Give honest, specific, encouraging feedback a coach can use at practice. ${/Youth|Middle/.test(S.settings.level||'')?'Everything except summary is read by the player, a kid: use short, simple words, talk to them as you, and keep it upbeat.':'Everything except summary is read by the player: plain, direct coach talk, talking to them as you.'} The athlete may be small or far from the camera; find them in each frame. Use these phase names only: ${phases.join(', ')}.
 Joint keys (use exactly): ${J.join(', ')}. "r_"/"l_" mean the athlete's own right/left. Coordinates are [x,y] as fractions of the image width and height from the top-left corner (0 to 1).
 Reply with ONLY this JSON:
 {"phases":[{"frame":1,"phase":"<phase name>"}],
 "key_frame":<frame number that best shows the most important fault>,
-"summary":"<2 sentences in plain coach language>",
-"strengths":["<2-3 short items>"],
-"fixes":[{"title":"<short fault name>","why":"<what you see in the frames and why it matters, 1-2 sentences>","cue":"<3-6 word verbal cue>","joint":"<joint key most involved>"}],
+"summary":"<2 sentences for the coach>",
+"headline":"<one short encouraging sentence to the player naming what to fix, e.g. Your legs and arm work well. Now let's fix your glove and your eyes.>",
+"strengths":["<3 short sentences to the player about what they already do well>"],
+"fixes":[{"title":"<2-4 word positive goal, e.g. Eyes on the ball>","why":"<1-2 short sentences to the player: what to do and what not to do>","cue":"<3-6 words the player says out loud>","joint":"<joint key most involved>","drill":{"name":"<2-3 word drill name>","how":"<1-2 short sentences on how to do it, with reps>"},"do_caption":"<3-6 words describing the good version>","watch_caption":"<3-6 words describing what this frame shows>"}],
+"coach_tip":"<one encouraging sentence for the player; include arm care if pitching>",
 "athlete_pose":{"head":[x,y], ... all 15 joints as the athlete is in the key frame},
 "ideal_pose":{"head":[x,y], ... all 15 joints where they SHOULD be at this same phase with sound mechanics, same camera view, scale and body size; keep the planted foot where it is and move only what the fixes change},
 "drills":[{"name":"","fixes":"<fix title it targets>","setup":"<how to run it, little equipment>","reps":"<sets/reps or time>","cue":""}],
 "plan":[{"week":1,"focus":"","work":"<what to do and how often>"},{"week":2,...},{"week":3,...},{"week":4,...}],
 "ratings":{"<3-4 mechanics areas for ${c.category}, e.g. Balance>":<1-10>},
 "progress":${prev?'{"trend":"better|same|worse","improved":[""],"still_working":[""],"new_issues":[""]}':'null'}}
-Give 2-4 fixes (most important first), 3-4 drills, 4 plan weeks, one phase entry per frame 1-${n}. If the frames don't clearly show the athlete doing ${c.category}, say so in summary and keep lists short.`;
+Give exactly 3 fixes if there are 3 worth fixing, otherwise fewer (most important first), 3-4 drills (the fixes' drills first), 4 plan weeks, one phase entry per frame 1-${n}. If the frames don't clearly show the athlete doing ${c.category}, say so in summary and keep lists short.`;
   const r=await sample.json(prompt,{images:imgs,cache:false});
   const an=normAnalysis(r,n);
-  await db.doc('clips/'+clipId).update({analysis:an,status:'done',analyzedAt:new Date().toISOString()});
+  await db.doc('clips/'+clipId).update({analysis:an,status:'done',error:'',analyzedAt:new Date().toISOString()});
   return true;
  }catch(e){
-  const msg={no_key:'Add your Claude API key in Team settings to get feedback.',bad_key:'Your Claude API key was rejected. Check it in Team settings.',sdk_load:'Couldn’t reach Claude. Check your internet connection.',not_granted:'Claude wasn’t allowed for this page.',rate_limited:'Claude usage limit reached; try again later.',images_unavailable:'This view can’t send pictures to Claude.',invalid_json:'The answer came back garbled; try Re-analyze.',refused:'Claude declined to analyze these frames.'}[e?.code]||('Analysis failed'+(e?.code?` (${e.code})`:''));
-  toast(msg,6000);await db.doc('clips/'+clipId).update({status:'error'}).catch(()=>{});return false;
+  const msg={no_key:'Add your Claude API key in Team settings to get feedback.',bad_key:'Your Claude API key was rejected. Check it in Team settings.',sdk_load:'Couldn’t reach Claude. Check your internet connection.',not_granted:'Claude wasn’t allowed for this page.',rate_limited:'Claude usage limit reached; try again later.',images_unavailable:'This view can’t send pictures to Claude.',invalid_request:'Claude couldn’t take the request.',upstream_error:'Couldn’t reach Claude; check the connection and try again.',invalid_json:'The answer came back garbled; try Re-analyze.',refused:'Claude declined to analyze these frames.'}[e?.code]||('Analysis failed'+(e?.code?` (${e.code})`:''));
+  const detail=e?.message&&/invalid_request|upstream_error|bad_key/.test(e?.code)?' Claude said: '+String(e.message).slice(0,200):'';
+  toast(msg,8000);await db.doc('clips/'+clipId).update({status:'error',error:msg+detail}).catch(()=>{});return msg+detail;
  }finally{S.busy.delete(clipId);render();refreshClipDlg()}
 }
 
@@ -576,15 +581,16 @@ function refreshClipDlg(){
  const html=`${c.videoId?(keepVid?'':`<video data-id="${esc(c.videoId)}" src="${blobUrl(esc(c.videoId))}" controls playsinline loop style="width:100%;max-height:46vh;background:#000;border-radius:10px"></video>`):'<p class="note">Video wasn’t stored for this clip; stills are below.</p>'}
  <div class="frames">${(c.frames||[]).map((f,i)=>`<figure class="${i===ki&&an?'key':''}"><img alt="Frame ${i+1}" src="${blobUrl(esc(f.id))}"><figcaption>${esc(an?.phases?.find(x=>x.frame===i+1)?.phase||('Frame '+(i+1)))}</figcaption></figure>`).join('')}</div>
  ${c.focus?`<p><b>Focus:</b> ${esc(c.focus)}</p>`:''}
- <p class="note">${esc(statusL(c))}${an?'':' — tap Re-analyze to get feedback'}</p>
+ <p class="note">${esc(statusL(c))}${an?'':' — tap Analyze to try again'}</p>${!an&&c.error?`<p class="banner">${esc(c.error)}</p>`:''}
  ${an?`<p>${esc(an.summary)}</p><ol class="fixes">${an.fixes.map(f=>`<li><div><b>${esc(f.title)}</b><br>${esc(f.why)}<br><span class="cue">“${esc(f.cue)}”</span></div></li>`).join('')}</ol>`:''}`;
  if(keepVid){[...$('clipBody').children].forEach(ch=>{if(ch!==vid)ch.remove()});vid.insertAdjacentHTML('afterend',html)}else $('clipBody').innerHTML=html;
  $('clipRe').disabled=S.busy.has(c.id)||!sample||!assets;$('clipRe').textContent=S.busy.has(c.id)?'Analyzing…':an?'Re-analyze':'Analyze';
- $('clipDel').classList.toggle('hide',!assets);
+ $('clipDel').classList.toggle('hide',!assets);$('clipPdf').classList.toggle('hide',!an);
 }
 $('clipDlg').addEventListener('close',()=>{CLIP=null;$('clipBody').innerHTML=''});
 $('clipSaveNotes').onclick=async()=>{const c=S.clips.find(x=>x.id===CLIP);if(!c)return;try{await db.doc('clips/'+c.id).update({notes:$('clipNotes').value});toast('Notes saved')}catch(e){toast('Couldn’t save notes')}};
 $('clipRe').onclick=()=>{if(CLIP&&sample)analyze(CLIP)};
+$('clipPdf').onclick=()=>{const c=S.clips.find(x=>x.id===CLIP);if(!c?.analysis)return;const prev=clipsOf(c.playerId,c.category).filter(x=>x.analysis&&(x.date+x.createdAt)<(c.date+c.createdAt))[0]||null;playerPdf(player(c.playerId)||{name:''},c.category,prev,c,$('clipPdf'))};
 $('clipDel').onclick=async()=>{const c=S.clips.find(x=>x.id===CLIP);if(!c)return;if(!await ask('Delete this clip?','The video, stills and feedback from '+fdate(c.date)+' are removed for good.'))return;await deleteClip(c);$('clipDlg').close()};
 async function deleteClip(c){try{await db.doc('clips/'+c.id).delete();for(const id of [c.videoId,...(c.frames||[]).map(f=>f.id)].filter(Boolean))await assets.delete(id).catch(()=>{})}catch(e){toast('Couldn’t delete the clip')}}
 
@@ -630,69 +636,128 @@ $('bkBtn').onclick=async()=>{const b=$('bkBtn');b.disabled=true;b.textContent='P
 $('rsIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!await ask('Restore this backup?','Players and clips from the file are added to this device. Ones already here with the same ID are replaced.','Restore'))return;try{const n=await LB.restore(f);toast(`Restored ${n.docs} records and ${n.blobs} videos/stills`);$('setDlg').close()}catch(err){toast('That file isn’t a Film Room backup')}};
 $('sSave').onclick=async()=>{if(LOCAL){setKey($('sKey').value.trim());keyBanner()}if(!db)return $('setDlg').close();try{await db.doc('settings/team').set({team:$('sTeam').value.trim(),coach:$('sCoach').value.trim(),sport:$('sSport').value,level:$('sLevel').value});$('setDlg').close()}catch(e){toast('Couldn’t save settings')}};
 
-/* ---------- PDF ---------- */
+/* ---------- PDF ("Level Up" sheets) ---------- */
 let pdfLib=null;
 function loadPdf(){return pdfLib||=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>res(window.jspdf.jsPDF);s.onerror=()=>{pdfLib=null;rej(new Error('PDF library didn’t load'))};document.head.append(s)})}
-async function stillData(c,mode,maxW=700){const cv=document.createElement('canvas');await drawStill(cv,c,mode,maxW);return{d:cv.toDataURL('image/jpeg',.85),w:cv.width,h:cv.height}}
-async function frameData(id,maxW=360){const img=await loadImg(id);const sc=Math.min(1,maxW/img.naturalWidth);const cv=document.createElement('canvas');cv.width=img.naturalWidth*sc;cv.height=img.naturalHeight*sc;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);return{d:cv.toDataURL('image/jpeg',.82),w:cv.width,h:cv.height}}
-const RGB={clay:[185,70,31],grass:[29,90,54],ink:[20,32,42],muted:[86,98,108],now:[255,122,61],goal:[22,170,110],card:[242,245,246]};
-async function addReport(doc,p,cat,A,B,first){
+const C={navy:[21,33,61],orange:[247,166,36],green:[30,125,60],red:[196,64,22],peach:[254,240,224],mint:[226,243,232],bg:[243,246,250],line:[214,221,231],white:[255,255,255],ink:[30,38,52],muted:[96,106,122],tile:[234,238,244]};
+const LEVEL_TITLE={pitching:'Level Up Your Pitching',hitting:'Level Up Your Swing',defense:'Level Up Your Defense'};
+// The PDF's built-in font covers Windows-1252 only: swap or drop anything else.
+const pt=s=>String(s??'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/\u2026/g,'...').replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g,'').trim();
+// Square crop around the athlete (from the pose points), so a small player far away fills the picture.
+async function cropStill(c,mode,focus){
+ const cv=document.createElement('canvas');await drawStill(cv,c,mode,1600,{focus,light:true});
+ const W=cv.width,H=cv.height,an=c.analysis||{};
+ const pts=[...Object.values(an.athlete_pose||{}),...(mode==='target'?Object.values(an.ideal_pose||{}):[])];
+ let cx=W/2,cy=H/2,side=Math.min(W,H);
+ if(pts.length>=6){const xs=pts.map(p=>p[0]*W),ys=pts.map(p=>p[1]*H);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  cx=(x0+x1)/2;cy=(y0+y1)/2;side=Math.min(Math.min(W,H),Math.max(x1-x0,y1-y0)*1.45,Math.max(W,H));side=Math.max(side,Math.min(W,H)*.28)}
+ side=Math.min(side,W,H);const sx=Math.max(0,Math.min(W-side,cx-side/2)),sy=Math.max(0,Math.min(H-side,cy-side/2));
+ const o=document.createElement('canvas'),S=Math.round(Math.min(640,side));o.width=o.height=S;o.getContext('2d').drawImage(cv,sx,sy,side,side,0,0,S,S);
+ return o.toDataURL('image/jpeg',.88);
+}
+function fixDrill(an,f,i){return f.drill?.name?f.drill:an.drills?.[i]?{name:an.drills[i].name,how:[an.drills[i].setup,an.drills[i].reps].filter(Boolean).join(' ')}:{name:'',how:''}}
+function sheetTools(doc){
+ const fill=k=>doc.setFillColor(...C[k]),stroke=k=>doc.setDrawColor(...C[k]),ink=k=>doc.setTextColor(...C[k]);
+ const font=(st,sz)=>{doc.setFont('helvetica',st);doc.setFontSize(sz)};
+ const wrap=(t,w)=>doc.splitTextToSize(pt(t),w);
+ const pill=(t,x,y,bg,fg,sz=8)=>{font('bold',sz);const w=doc.getTextWidth(t)+sz*1.6,h=sz*1.9;fill(bg);doc.roundedRect(x,y,w,h,h/2,h/2,'F');ink(fg);doc.text(t,x+sz*.8,y+h*.68);return w};
+ const check=(x,y)=>{stroke('green');doc.setLineWidth(1.6);doc.line(x,y,x+3.5,y+3.5);doc.line(x+3.5,y+3.5,x+10,y-4)};
+ const header=(tag,title,sub,right)=>{fill('bg');doc.rect(0,0,612,792,'F');fill('navy');doc.rect(0,0,612,112,'F');pill(tag.toUpperCase().split('').join(' '),34,20,'orange','navy',8);
+  font('bold',28);ink('white');doc.text(pt(title),34,72);font('normal',11.5);doc.setTextColor(214,222,236);doc.text(wrap(sub,right?380:544).slice(0,2),34,94);
+  if(right){font('bold',13);ink('white');doc.text(pt(right[0]),578,40,{align:'right'});font('normal',9.5);doc.setTextColor(214,222,236);doc.text(pt(right[1]),578,56,{align:'right'})}};
+ const card=(x,y,w,h,k='white')=>{fill(k);stroke('line');doc.setLineWidth(.8);doc.roundedRect(x,y,w,h,9,9,'FD')};
+ const dashed=(y,label,text)=>{stroke('navy');doc.setLineWidth(1.1);doc.setLineDashPattern([4,3],0);doc.roundedRect(34,y,544,38,9,9,'S');doc.setLineDashPattern([],0);
+  font('bold',10);ink('navy');doc.text(label,48,y+23);const lw=doc.getTextWidth(label+' ');font('normal',10);ink('ink');doc.text(wrap(text,500-lw)[0]||'',48+lw,y+23)};
+ const img=(d,x,y,s,tag,good,cap)=>{fill('tile');doc.roundedRect(x,y,s,s,7,7,'F');if(d)doc.addImage(d,'JPEG',x,y,s,s);pill(tag,x+6,y+6,good?'green':'red','white',7.5);
+  font('bold',8.5);ink('ink');const L=wrap(cap,s).slice(0,2);L.forEach((l,i)=>doc.text(l,x+s/2,y+s+12+i*10.5,{align:'center'}))};
+ return{fill,stroke,ink,font,wrap,pill,check,header,card,dashed,img};
+}
+// Two pages for one player and one category: the Level Up sheet and the 7-day challenge. Returns where each fix card sits, for links.
+async function levelUpSheet(doc,p,cat,A,B,first,indexPage){
  if(!first)doc.addPage();
- const W=612,M=36,CW=W-2*M,an=B.analysis;let y=0;
- const col=(k,f='Text')=>doc['set'+f+'Color'](...RGB[k]);
- const need=h=>{if(y+h>760){doc.addPage();y=M}};
- const para=(t,size=10.5,w=CW,x=M,style='normal',color='ink')=>{doc.setFont('helvetica',style);doc.setFontSize(size);col(color);const L=doc.splitTextToSize(String(t||''),w);need(L.length*size*1.25);doc.text(L,x,y+size);y+=L.length*size*1.25;return L.length*size*1.25};
- col('grass','Fill');doc.rect(0,0,W,78,'F');
- doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(24);doc.text(`${p.number?'#'+p.number+'  ':''}${p.name}`,M,38);
- doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text([S.settings.team,p.position,S.settings.coach&&('Coach '+S.settings.coach)].filter(Boolean).join('  ·  '),M,58);
- doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(`${catL(cat)} report`,W-M,36,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(fdate(B.date),W-M,54,{align:'right'});
- y=94;para(an.summary,11);y+=8;
- const panels=[];if(A)panels.push({c:A,mode:'now',cap:'EARLIER · '+fdate(A.date)});panels.push({c:B,mode:'now',cap:'NOW · '+fdate(B.date)});panels.push({c:B,mode:'target',cap:'TARGET POSITION'});
- const gap=10,pw=(CW-gap*(panels.length-1))/panels.length,ph=A?250:300;
- const imgs=await Promise.all(panels.map(x=>stillData(x.c,x.mode)));
- need(ph+30);
- panels.forEach((x,i)=>{const X=M+i*(pw+gap);doc.setFont('helvetica','bold');doc.setFontSize(9);col(x.mode==='target'?'goal':i===0&&A?'muted':'clay');doc.text(x.cap,X,y+9);
-  const im=imgs[i],s=Math.min(pw/im.w,ph/im.h),w=im.w*s,h=im.h*s;col('ink','Fill');doc.rect(X,y+14,pw,ph,'F');doc.addImage(im.d,'JPEG',X+(pw-w)/2,y+14+(ph-h)/2,w,h)});
- y+=ph+20;doc.setFontSize(8.5);doc.setFont('helvetica','normal');col('now','Fill');doc.rect(M,y,14,3,'F');col('muted');doc.text('Current position',M+18,y+4);col('goal','Fill');doc.rect(M+100,y,14,3,'F');doc.text('Target position   ·   numbered dots match the fixes below',M+118,y+4);y+=16;
- const pr=an.progress;
- if(pr&&(pr.improved.length||pr.still_working.length||pr.new_issues.length)){
-  need(70);doc.setFont('helvetica','bold');doc.setFontSize(13);col('clay');doc.text('Since last clip: '+({better:'Getting better',same:'About the same',worse:'Slipped back'}[pr.trend]||pr.trend),M,y+12);y+=20;
-  const cols=[['Improved',pr.improved],['Still working on',pr.still_working],['New to watch',pr.new_issues]].filter(c=>c[1].length);const cw=(CW-12*(cols.length-1))/cols.length;let mh=0;const y0=y;
-  cols.forEach(([t,l],i)=>{y=y0;const X=M+i*(cw+12);doc.setFont('helvetica','bold');doc.setFontSize(10);col('ink');doc.text(t,X,y+10);y+=14;l.forEach(s=>para('• '+s,9.5,cw,X));mh=Math.max(mh,y-y0)});y=y0+mh+8;
+ const T=sheetTools(doc),an=B.analysis,page=doc.getNumberOfPages(),fixes=(an.fixes||[]).slice(0,3),n=Math.max(1,fixes.length);
+ const pics=await Promise.all(fixes.flatMap((f,i)=>[cropStill(B,'target',i).catch(()=>null),cropStill(B,'now',i).catch(()=>null)]));
+ const who=[(p.number?'#'+p.number+' ':'')+p.name,[catL(cat),fdate(B.date)].join(' - ')];
+ T.header(catL(cat),LEVEL_TITLE[cat]||'Level Up',an.headline||`${n} thing${n>1?'s':''} to work on. Practice one at a time!`,who);
+ const backLink=()=>{if(indexPage){T.font('bold',9);doc.setTextColor(214,222,236);doc.text('< Team index',578,96,{align:'right'});doc.link(520,86,58,14,{pageNumber:indexPage,top:0})}};backLink();
+ let y=124;
+ const st=(an.strengths||[]).slice(0,3),cw=(544-28)/Math.max(1,st.length);
+ T.font('normal',9.5);const sl=st.map(s=>T.wrap(s,cw-24).slice(0,3));const bh=40+Math.max(1,...sl.map(l=>l.length))*11.5;
+ T.fill('mint');doc.roundedRect(34,y,544,bh,9,9,'F');T.font('bold',13);T.ink('green');doc.text('You already do these great',48,y+22);
+ sl.forEach((L,i)=>{const x=48+i*cw;T.check(x,y+38);T.font('normal',9.5);T.ink('ink');doc.text(L,x+16,y+40)});
+ y+=bh+10;
+ const tip=an.coach_tip||'Your best rep is your real swing. Practice like that one!',gap=10,ch=Math.min(196,(792-34-48-y-gap*(n-1))/n),ys=[];
+ fixes.forEach((f,i)=>{
+  const x=34,w=544,L=290,top=y;ys.push(top);T.card(x,y,w,ch);
+  T.fill('orange');doc.circle(x+26,y+26,13,'F');T.font('bold',15);T.ink('navy');doc.text(String(i+1),x+26,y+31.5,{align:'center'});
+  T.font('bold',17);doc.text(T.wrap(f.title,L-48)[0]||'',x+48,y+31);
+  T.fill('navy');doc.roundedRect(x+16,y+42,L-16,23,6,6,'F');T.font('bold',11);T.ink('white');doc.text(T.wrap('Say it: "'+f.cue+'"',L-36)[0]||'',x+28,y+57.5);
+  const dr=fixDrill(an,f,i);T.font('normal',9);const dl=T.wrap((dr.name?dr.name+'. ':'')+dr.how,L-74).slice(0,4);
+  const dh=dl.length*10.5+13,dt=y+ch-10-dh;
+  T.font('normal',9.8);T.ink('ink');const why=T.wrap(f.why,L-16),fit=Math.max(1,Math.floor((dt-6-79)/11.5)+1);doc.text(why.slice(0,fit),x+16,y+79,{lineHeightFactor:1.17});
+  T.fill('peach');doc.roundedRect(x+16,dt,L-16,dh,6,6,'F');T.pill('DRILL',x+24,dt+6.5,'navy','white',7);
+  dl.forEach((l,j)=>{const ly=dt+15+j*10.5;if(j===0&&dr.name&&l.startsWith(pt(dr.name))){T.font('bold',9);T.ink('ink');doc.text(pt(dr.name)+'.',x+70,ly);const nw=doc.getTextWidth(pt(dr.name)+'. ');T.font('normal',9);doc.text(l.slice(pt(dr.name).length+1).trim(),x+70+nw,ly)}else{T.font('normal',9);T.ink('ink');doc.text(l,x+70,ly)}});
+  const s=Math.min((w-L-36)/2,ch-44),ix=x+L+14+((w-L-28)-(s*2+10))/2;
+  T.img(pics[i*2],ix,y+12,s,'Do this',true,f.do_caption||'Target position');T.img(pics[i*2+1],ix+s+10,y+12,s,'Watch out',false,f.watch_caption||'What the video shows');
+  y+=ch+gap;
+ });
+ T.dashed(792-34-38,'Coach tip:',tip);
+ // page 2: then vs now + 7-day challenge
+ doc.addPage();T.header('Practice','My 7-Day Challenge','Color in a box each time you finish a drill.',who);backLink();
+ y=124;
+ if(A&&A.id!==B.id){
+  const [a,b]=await Promise.all([cropStill(A,'now').catch(()=>null),cropStill(B,'now').catch(()=>null)]);const pr=an.progress;
+  T.card(34,y,544,186);T.font('bold',15);T.ink('navy');doc.text('Then vs now',50,y+26);
+  T.img(a,50,y+38,120,fdate(A.date),true,'Then');T.img(b,180,y+38,120,fdate(B.date),true,'Now');
+  let ly=y+30;const col=(t,l,k)=>{if(!l?.length)return;T.font('bold',10.5);T.ink(k);doc.text(t,320,ly);ly+=14;T.font('normal',9.5);T.ink('ink');l.slice(0,3).forEach(s=>{const L=T.wrap('- '+s,244).slice(0,2);doc.text(L,320,ly);ly+=L.length*11.5+2});ly+=4};
+  if(pr){T.font('bold',11);T.ink('red');doc.text({better:'Getting better!',same:'About the same - keep at it',worse:'Slipped a little - back to the drills'}[pr.trend]||'',320,ly);ly+=16;col('Got better',pr.improved,'green');col('Still working on',pr.still_working,'navy')}
+  else{T.font('normal',10);T.ink('ink');doc.text(T.wrap('Compare your first video with this one. Next week, film again from the same spot.',244),320,ly)}
+  y+=196;
  }
- need(100);doc.setFont('helvetica','bold');doc.setFontSize(15);col('ink');doc.text('Fix these first',M,y+14);y+=22;
- an.fixes.forEach((f,i)=>{need(50);col('now','Fill');doc.circle(M+9,y+8,9,'F');doc.setFont('helvetica','bold');doc.setFontSize(11);col('ink');doc.text(String(i+1),M+9,y+12,{align:'center'});
-  const x=M+26,w=CW-26;doc.text(f.title,x,y+11);y+=15;para(f.why,10,w,x);doc.setFont('helvetica','bold');doc.setFontSize(10);col('clay');doc.text('Cue: “'+f.cue+'”',x,y+10);y+=18});
- if(Object.keys(an.ratings||{}).length){need(30+Object.keys(an.ratings).length*16);doc.setFont('helvetica','bold');doc.setFontSize(15);col('ink');doc.text('Mechanics ratings'+(A?'  (grey = earlier)':''),M,y+14);y+=24;
-  for(const [k,v] of Object.entries(an.ratings)){doc.setFont('helvetica','normal');doc.setFontSize(10);col('ink');doc.text(k,M,y+8);const X=M+140,bw=CW-180;col('card','Fill');doc.rect(X,y,bw,9,'F');const av=A?.analysis?.ratings?.[k];if(av!=null){doc.setFillColor(170,178,184);doc.rect(X,y+6,bw*av/10,3,'F')}col('clay','Fill');doc.rect(X,y,bw*v/10,5,'F');doc.text(v+'/10'+(av!=null?` (${av})`:''),X+bw+6,y+8);y+=16}y+=6}
- need(120);doc.setFont('helvetica','bold');doc.setFontSize(15);col('ink');doc.text('Drills',M,y+14);y+=22;
- an.drills.forEach(d=>{need(60);doc.setFont('helvetica','bold');doc.setFontSize(11.5);col('grass');doc.text(d.name+(d.reps?'  —  '+d.reps:''),M,y+11);y+=15;para(d.setup,10);if(d.fixes)para('Fixes: '+d.fixes,9,CW,M,'italic','muted');doc.setFont('helvetica','bold');doc.setFontSize(10);col('clay');doc.text('Cue: “'+d.cue+'”',M,y+10);y+=18});
- need(110);doc.setFont('helvetica','bold');doc.setFontSize(15);col('ink');doc.text('Four-week plan',M,y+14);y+=24;
- {const n=an.plan.length||1,cw=(CW-10*(n-1))/n,y0=y;let mh=0;an.plan.forEach((w,i)=>{y=y0;const X=M+i*(cw+10);col('grass','Fill');doc.rect(X,y,cw,4,'F');y+=8;para('Week '+w.week+': '+w.focus,10,cw,X,'bold');para(w.work,9.5,cw,X);mh=Math.max(mh,y-y0)});y=y0+mh+10}
- if(A){const rows=matchFrames(A,B).filter(r=>r.a).slice(0,6);if(rows.length){
-  const fr=await Promise.all(rows.flatMap(r=>[frameData(r.a.id),frameData(r.b.id)]));
-  const cols=Math.min(3,rows.length),cw=(CW-14*(cols-1))/cols,iw=(cw-4)/2,ih=iw*1.45;
-  need(40+ih);doc.setFont('helvetica','bold');doc.setFontSize(15);col('ink');doc.text('Matched frames: earlier (left) vs now (right)',M,y+14);y+=24;
-  rows.forEach((r,i)=>{if(i&&i%cols===0)y+=ih+22;need(ih+22);const X=M+(i%cols)*(cw+14);doc.setFont('helvetica','bold');doc.setFontSize(9.5);col('ink');doc.text(r.phase,X,y+9);
-   [fr[i*2],fr[i*2+1]].forEach((im,j)=>{const bx=X+j*(iw+4),s=Math.min(iw/im.w,ih/im.h),w=im.w*s,h=im.h*s;col('ink','Fill');doc.rect(bx,y+13,iw,ih,'F');doc.addImage(im.d,'JPEG',bx+(iw-w)/2,y+13+(ih-h)/2,w,h)})});
-  y+=ih+22}}
- const pages=doc.getNumberOfPages();doc.setPage(pages);doc.setFont('helvetica','normal');doc.setFontSize(8);col('muted');doc.text(`Film Room · ${p.name} · ${catL(cat)} · printed ${fdate(today())}`,M,780);
+ T.card(34,y,544,92);T.font('bold',15);T.ink('navy');doc.text('How it works',50,y+26);T.font('normal',10.5);T.ink('ink');
+ ['Practice about 10 minutes a day.','Do one drill from this sheet each day.','Say your cue out loud before each rep!'].forEach((t,i)=>{T.font('bold',10.5);doc.text((i+1)+'.',50,y+46+i*15);T.font('normal',10.5);doc.text(t,64,y+46+i*15)});
+ y+=102;
+ const drills=fixes.map((f,i)=>fixDrill(an,f,i).name||f.title).filter(Boolean);
+ const gh=60+drills.length*44;T.card(34,y,544,gh);T.font('bold',15);T.ink('navy');doc.text(catL(cat),50,y+26);T.font('bold',8);doc.text('Drill',50,y+46);
+ const bx=i=>252+i*46;for(let d=0;d<7;d++)doc.text('Day '+(d+1),bx(d)+19,y+46,{align:'center'});
+ drills.forEach((d,r)=>{const ry=y+56+r*44;T.font('normal',10.5);T.ink('ink');doc.text(T.wrap(d,190).slice(0,2),50,ry+20);T.stroke('navy');doc.setLineWidth(1.6);for(let k=0;k<7;k++)doc.roundedRect(bx(k),ry,38,38,6,6,'S')});
+ T.dashed(792-34-38,'Video check:','Film again next week from the same spot. See how much better you got!');
+ return{page,ys};
 }
 async function savePdf(doc,name){
  if(!downloads){toast('Saving files isn’t available in this view. Open the page in claude.ai on a computer.',6000);return}
  try{await downloads.save({filename:name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.pdf',data:doc.output('blob')});toast('PDF saved — open it to print')}
  catch(e){if(e?.code!=='declined')toast('PDF wasn’t saved ('+(e?.code||'error')+')')}
 }
-async function playerPdf(p,cat,A,B){
- const b=$('pdfBtn');b.disabled=true;b.textContent='Building PDF…';
- try{const JP=await loadPdf();const doc=new JP({unit:'pt',format:'letter'});await addReport(doc,p,cat,A,B,true);await savePdf(doc,`${p.name} ${catL(cat)} ${B.date}`)}
- catch(e){toast(e?.message||'Couldn’t build the PDF')}finally{b.disabled=false;b.textContent='Infographic PDF'}
+async function playerPdf(p,cat,A,B,btn){
+ const label=btn.textContent;btn.disabled=true;btn.textContent='Building PDF…';
+ try{const JP=await loadPdf();const doc=new JP({unit:'pt',format:'letter'});await levelUpSheet(doc,p,cat,A,B,true);await savePdf(doc,`${p.name} ${catL(cat)} ${B.date}`)}
+ catch(e){toast(e?.message||'Couldn’t build the PDF')}finally{btn.disabled=false;btn.textContent=label}
 }
 async function teamPdf(){
- const jobs=[];for(const p of sortPlayers(S.players))for(const c of CATS){const d=clipsOf(p.id,c.k).filter(x=>x.analysis);if(d.length)jobs.push([p,c.k,d.length>1?d[0]:null,d[d.length-1]])}
+ const jobs=[];for(const p of sortPlayers(S.players))for(const c of CATS){const d=clipsOf(p.id,c.k).filter(x=>x.analysis);if(d.length)jobs.push({p,cat:c.k,A:d.length>1?d[0]:null,B:d[d.length-1]})}
  if(!jobs.length)return toast('No analyzed clips yet');
  const b=$('teamPdf');b.disabled=true;
- try{const JP=await loadPdf();const doc=new JP({unit:'pt',format:'letter'});for(const [i,j] of jobs.entries()){b.textContent=`Building ${i+1}/${jobs.length}…`;await addReport(doc,...j,i===0)}await savePdf(doc,`${S.settings.team||'Team'} reports ${today()}`)}
+ try{
+  const JP=await loadPdf(),doc=new JP({unit:'pt',format:'letter'}),PER=7,ip=Math.ceil(jobs.length/PER);
+  for(let i=1;i<ip;i++)doc.addPage();
+  for(const [i,j] of jobs.entries()){b.textContent=`Building ${i+1}/${jobs.length}…`;Object.assign(j,await levelUpSheet(doc,j.p,j.cat,j.A,j.B,false,1))}
+  const T=sheetTools(doc);
+  for(let k=0;k<ip;k++){
+   doc.setPage(k+1);T.header('Team',(S.settings.team||'Team')+' improvement plan','Tap a player or an improvement to jump to that page. Each player has a 7-day challenge sheet after it.',[S.settings.coach?'Coach '+S.settings.coach:'',fdate(today())]);
+   let y=126;
+   for(const j of jobs.slice(k*PER,k*PER+PER)){
+    const h=84;T.card(34,y,544,h);T.fill('navy');doc.roundedRect(48,y+14,40,40,8,8,'F');T.font('bold',16);T.ink('white');doc.text(pt(j.p.number||'-'),68,y+40,{align:'center'});
+    T.font('bold',13.5);T.ink('navy');doc.text(T.wrap(j.p.name,150)[0],98,y+30);doc.link(48,y+10,200,30,{pageNumber:j.page,top:0});
+    T.pill(catL(j.cat),98,y+40,'orange','navy',7.5);T.font('normal',8.5);T.ink('muted');doc.text(fdate(j.B.date)+(j.A?' (vs '+sdate(j.A.date)+')':''),98,y+66);
+    (j.B.analysis.fixes||[]).slice(0,3).forEach((f,i)=>{const fy=y+24+i*20;T.fill('orange');doc.circle(268,fy-3.5,7,'F');T.font('bold',8.5);T.ink('navy');doc.text(String(i+1),268,fy-0.5,{align:'center'});
+     T.font('bold',10.5);doc.setTextColor(28,78,160);const t=T.wrap(f.title,280)[0]||'';doc.text(t,282,fy);const tw=doc.getTextWidth(t);doc.setDrawColor(28,78,160);doc.setLineWidth(.6);doc.line(282,fy+1.8,282+tw,fy+1.8);
+     doc.link(260,fy-11,tw+26,16,{pageNumber:j.page,top:j.ys[i]-6})});
+    y+=h+8;
+   }
+   T.font('normal',8);T.ink('muted');doc.text(`Index page ${k+1} of ${ip} - ${jobs.length} reports`,34,780);
+  }
+  await savePdf(doc,`${S.settings.team||'Team'} improvement plan ${today()}`)}
  catch(e){toast(e?.message||'Couldn’t build the PDF')}finally{b.disabled=false;b.textContent='Team PDF'}
 }
 
