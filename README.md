@@ -15,7 +15,7 @@ Open the Film Room artifact while signed in to Claude. Players, clips and feedba
 Host the folder anywhere that serves static files, for example GitHub Pages (Settings → Pages → Deploy from branch → `main`). On your phone, use "Add to Home Screen" for one-tap access.
 
 - **Saving:** players, clips and feedback are saved in that browser on that device (IndexedDB). Nothing is uploaded anywhere.
-- **Feedback:** add a Claude API key in **Settings** (get one at console.anthropic.com). The key stays in that browser and is sent only to Anthropic's API. Each analysis is billed to that API account (Claude Opus 5.5).
+- **Feedback:** tap **Connect to Claude** once on each device and paste an API key from console.anthropic.com (set a monthly spend limit there). The app tests the key, then every recorded video is analyzed automatically, and videos saved earlier can be caught up. The key stays in that browser and is sent only to Anthropic's API; never commit it to this repository. Each analysis is billed to that API account.
 - **Moving between devices:** in Settings, **Back up all data** saves one `.json` file. **Restore from backup** on another device, or in the Claude version, adds everything to it. Data doesn't sync on its own in this mode.
 - **PDFs** download straight to the device.
 

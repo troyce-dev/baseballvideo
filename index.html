@@ -140,6 +140,8 @@ nav.main button[aria-current=page]{background:var(--bg);color:var(--ink)}
 .cell small{font:500 13px/1.1 Barlow;color:var(--muted)}
 .cell.film{border-style:dashed;background:transparent;color:var(--clay);font:600 14px Barlow}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#sKey{min-height:48px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:400 16px Barlow;background:var(--card);color:var(--ink)}
+#localBox,#cloudBox{display:grid;gap:12px}#localBox.hide,#cloudBox.hide{display:none}#localBox p,#cloudBox p{margin:0}
 .guide{margin:0;padding-left:20px;display:grid;gap:8px}
 .off{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 #main{padding-top:16px}
@@ -235,10 +237,14 @@ nav.main button[aria-current=page]{background:var(--bg);color:var(--ink)}
   <div id="cloudBox"><h3>Phone and computer</h3><p class="note">Connected. Open this same page on each device, signed in to the same Claude account. What you record on one shows up on the other.</p><p class="note" id="usage"></p>
    <h3>Bring in data from the website version</h3><p class="note">On the device you used before, open the website, then Settings, then Back up all data. Choose that file here.</p></div>
   <div id="localBox" class="hide">
-   <h3>This website copy does not sync</h3><p class="note">Everything here is saved on this one device. To see the same players on your phone and computer, back up here, then restore the file in the Claude version.</p>
+   <h3>Connect to Claude</h3>
+   <ol class="guide"><li>Sign in at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> and add credit under Billing. This is separate from a Claude subscription.</li><li>Set a monthly spend limit there, so the cost can’t surprise you.</li><li>Create an API key, copy it, and paste it here.</li></ol>
    <label>Claude API key<input type="password" id="sKey" autocomplete="off" placeholder="sk-ant-…"></label>
-   <p class="note">Needed for feedback on this website copy. Get one at console.anthropic.com. It stays in this browser and is sent only to Anthropic. The Claude version does not need a key.</p>
-   <div class="toolbar"><button class="btn pri" id="keySave" type="button">Save key</button><button class="btn" id="bkBtn" type="button">Back up all data</button></div>
+   <div class="toolbar"><button class="btn pri" id="keySave" type="button">Connect</button><button class="btn hide" id="keyOff" type="button">Disconnect</button></div>
+   <p class="note" id="keyMsg" role="status"></p>
+   <p class="note">You do this once on each device. The key stays in this browser and is sent only to Anthropic. Don’t connect on a shared device or give the key to anyone.</p>
+   <h3>Move to another device</h3><p class="note">Videos here are saved on this device only. Back up here, then restore the file on the other device.</p>
+   <div class="toolbar"><button class="btn" id="bkBtn" type="button">Back up all data</button></div>
   </div>
   <div class="toolbar"><label class="btn">Restore from backup<input type="file" id="rsIn" accept=".json,application/json" class="hide"></label><span class="note" id="rsMsg"></span></div>
  </div>
@@ -292,7 +298,6 @@ const blobUrl=id=>LOCAL?(URLS.get(id)||''):'/_blob/'+id;
 const catL=k=>CATS.find(c=>c.k===k)?.l||k;
 
 let db=null,assets=null,sample=null,downloads=null;
-const CLAUDE_URL='https://claude.ai/artifact/RrjJkv8G8YwPeFLZxZWxAd';
 // settings = the open group's details (printouts read it). main = the original single team, kept in settings/team.
 const S={players:[],clips:[],teams:[],main:{},settings:{},tab:'team',view:'home',gid:null,pid:null,cat:'all',last:'hitting',sort:'overall',q:'',cmp:{},loaded:false,busy:new Set()};
 const LAB={hitting:'Hitting',pitching:'Pitching',defense:'Fielding'};
@@ -340,7 +345,8 @@ async function boot(){
 }
 function keyBanner(){
  if(!LOCAL)return banner(assets?'':'View only: you can see feedback but not record. Ask the owner to make you an Editor.');
- banner('This website copy saves on this device only. ');const a=document.createElement('a');a.href=CLAUDE_URL;a.target='_blank';a.rel='noopener';a.textContent='Open the synced version in Claude';a.style.color='inherit';$('banner').append(a,document.createTextNode(getKey()?'.':'. To get feedback here, add an API key in Settings.'));
+ const on=!!getKey(),b=$('banner');banner(on?'':'Not connected to Claude yet. Connect once, and every video you record gets feedback automatically. ');
+ if(!on){const c=document.createElement('button');c.type='button';c.className='btn pri';c.textContent='Connect to Claude';c.onclick=()=>$('settingsBtn').click();b.append(c)}
 }
 function paintHeader(){
  const g=S.view==='home'?null:group(S.gid);$('teamName').firstChild.textContent=g?g.name:'Film Room';
@@ -655,7 +661,11 @@ async function forClaude(b){
  c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.85));
 }
 function parseLoose(t){const f=t.match(/```(?:json)?\s*([\s\S]*?)```/),s=f?f[1]:t;try{return JSON.parse(s)}catch{}const a=s.search(/[\[{]/),b=Math.max(s.lastIndexOf('}'),s.lastIndexOf(']'));if(a>=0&&b>a)try{return JSON.parse(s.slice(a,b+1))}catch{}throw{code:'invalid_json'}}
+const MODEL='claude-opus-5-5';
 function localSample(){
+ const fail=e=>{const st=e?.status;return{code:st===401||st===403?'bad_key':st===429?'rate_limited':st===400?'invalid_request':'upstream_error',message:e?.error?.error?.message||e?.message||String(e)}};
+ // A tiny real request, so a bad key or an account with no credit shows up now and not on the field.
+ const check=async apiKey=>{const Anthropic=await loadSdk();try{await new Anthropic({apiKey,dangerouslyAllowBrowser:true}).messages.create({model:MODEL,max_tokens:16,messages:[{role:'user',content:'Reply OK'}]})}catch(e){throw fail(e)}};
  const json=async(prompt,o={})=>{
   const apiKey=getKey();if(!apiKey)throw{code:'no_key'};
   const Anthropic=await loadSdk();
@@ -663,14 +673,13 @@ function localSample(){
   const content=[];for(const b of [].concat(o.images?[...o.images]:[])){const j=await forClaude(b);content.push({type:'image',source:{type:'base64',media_type:j.type,data:await toB64(j)}})}
   content.push({type:'text',text:prompt});
   let r;
-  const base={model:'claude-opus-5-5',max_tokens:16000,output_config:{effort:'medium'},messages:[{role:'user',content}]};
-  const fail=e=>{const st=e?.status;return{code:st===401||st===403?'bad_key':st===429?'rate_limited':st===400?'invalid_request':'upstream_error',message:e?.error?.error?.message||e?.message||String(e)}};
+  const base={model:MODEL,max_tokens:16000,output_config:{effort:'medium'},messages:[{role:'user',content}]};
   try{r=await client.beta.messages.create({...base,betas:['server-side-fallback-2026-07-01'],fallbacks:'default'})}
   catch(e){if(e?.status!==400||!/fallback|beta/i.test(e?.message||''))throw fail(e);try{r=await client.messages.create(base)}catch(e2){throw fail(e2)}}
   if(r.stop_reason==='refusal')throw{code:'refused'};
   return parseLoose(r.content.filter(b=>b.type==='text').map(b=>b.text).join(''));
  };
- return{json,limits:async()=>({images:{maxCount:20}})};
+ return{json,check,limits:async()=>({images:{maxCount:20}})};
 }
 
 /* ---------- analysis ---------- */
@@ -735,7 +744,7 @@ Give exactly 3 fixes if there are 3 worth fixing, otherwise fewer (most importan
   await db.doc('clips/'+clipId).update({analysis:an,status:'done',error:'',analyzedAt:new Date().toISOString()});
   return true;
  }catch(e){
-  const msg={no_key:'Add your Claude API key in Settings to get feedback.',bad_key:'Your Claude API key was rejected. Check it in Settings.',sdk_load:'Couldn’t reach Claude. Check your internet connection.',not_granted:'Claude wasn’t allowed for this page.',rate_limited:'Claude usage limit reached; try again later.',images_unavailable:'This view can’t send pictures to Claude.',invalid_request:'Claude couldn’t take the request.',upstream_error:'Couldn’t reach Claude; check the connection and try again.',invalid_json:'The answer came back garbled; try Re-analyze.',refused:'Claude declined to analyze these frames.'}[e?.code]||('Analysis failed'+(e?.code?` (${e.code})`:''));
+  const msg={no_key:'Saved, but not connected to Claude yet. Tap Settings, then Connect.',bad_key:'Your Claude API key was rejected. Check it in Settings.',sdk_load:'Couldn’t reach Claude. Check your internet connection.',not_granted:'Claude wasn’t allowed for this page.',rate_limited:'Claude usage limit reached; try again later.',images_unavailable:'This view can’t send pictures to Claude.',invalid_request:'Claude couldn’t take the request.',upstream_error:'Couldn’t reach Claude; check the connection and try again.',invalid_json:'The answer came back garbled; try Re-analyze.',refused:'Claude declined to analyze these frames.'}[e?.code]||('Analysis failed'+(e?.code?` (${e.code})`:''));
   const detail=e?.message&&/invalid_request|upstream_error|bad_key/.test(e?.code)?' Claude said: '+String(e.message).slice(0,200):'';
   toast(msg,8000);await db.doc('clips/'+clipId).update({status:'error',error:msg+detail}).catch(()=>{});return msg+detail;
  }finally{S.busy.delete(clipId);render();refreshClipDlg()}
@@ -827,9 +836,24 @@ $('sDel').onclick=async()=>{const {id}=GEDIT,g=group(id),ps=S.players.filter(p=>
 
 /* ---------- settings ---------- */
 $('guideBtn').onclick=()=>$('guideDlg').showModal();
-$('settingsBtn').onclick=()=>{$('localBox').classList.toggle('hide',!LOCAL);$('cloudBox').classList.toggle('hide',LOCAL);$('rsMsg').textContent='';if(LOCAL)$('sKey').value=getKey();
+$('settingsBtn').onclick=()=>{$('localBox').classList.toggle('hide',!LOCAL);$('cloudBox').classList.toggle('hide',LOCAL);$('rsMsg').textContent='';if(LOCAL){$('sKey').value=getKey();paintKey()}
  $('usage').textContent='';if(!LOCAL&&assets)assets.list().then(({usage:u})=>{$('usage').textContent=`Storage used: ${Math.round(u.bytes/1048576)} of ${Math.round(u.maxBytes/1048576)} MB, ${u.files} of ${u.maxFiles} files. Each video uses about 13 files.`}).catch(()=>{});$('appDlg').showModal()};
-$('keySave').onclick=()=>{setKey($('sKey').value.trim());keyBanner();toast('Saved on this device')};
+const paintKey=t=>{const on=!!getKey();$('keyOff').classList.toggle('hide',!on);$('keyMsg').textContent=t??(on?'Connected on this device.':'')};
+$('keyOff').onclick=()=>{setKey('');$('sKey').value='';keyBanner();paintKey('Disconnected. The key was removed from this device.')};
+$('keySave').onclick=async()=>{
+ const k=$('sKey').value.trim(),b=$('keySave');if(!k)return paintKey('Paste your key first.');
+ b.disabled=true;$('keyMsg').textContent='Checking the key with Claude…';
+ try{await LB.sample.check(k);setKey(k);keyBanner();paintKey('Connected. Record a video and the feedback comes back on its own.');analyzeWaiting()}
+ catch(e){paintKey(({bad_key:'Claude didn’t accept that key. Copy the whole key and try again.',rate_limited:'Claude is busy or your limit is reached. Try again in a minute.',sdk_load:'Couldn’t reach Claude. Check your internet connection.',invalid_request:'Claude turned the request down.'}[e?.code]||'Couldn’t reach Claude. Check your internet connection and try again.')+(e?.code==='invalid_request'&&e.message?' Claude said: '+String(e.message).slice(0,200):''))}
+ finally{b.disabled=false}
+};
+// Videos recorded before connecting: offer to analyze them, one at a time, oldest first.
+async function analyzeWaiting(){
+ const w=S.clips.filter(c=>!c.analysis&&!S.busy.has(c.id)&&c.frames?.length).sort((a,b)=>(a.date+a.createdAt).localeCompare(b.date+b.createdAt));if(!w.length)return;
+ if(!await ask(`Analyze ${count(w.length,'saved video')} now?`,'These don’t have feedback yet. Each one is billed to your API account. Keep this page open.','Analyze'))return;
+ $('appDlg').close();let ok=0;for(const c of w){toast(`Analyzing ${ok+1} of ${w.length}…`);if(await analyze(c.id)!==true)break;ok++}
+ toast(ok===w.length?`Feedback ready on ${count(ok,'video')}`:`Stopped after ${ok} of ${w.length}. Open the next video to see why.`,8000);
+}
 $('bkBtn').onclick=async()=>{const b=$('bkBtn');b.disabled=true;b.textContent='Packing…';try{const blob=await LB.backup();await downloads.save({filename:`film-room-backup-${today()}.json`,data:blob});toast('Backup saved')}catch(e){toast('Backup failed')}finally{b.disabled=false;b.textContent='Back up all data'}};
 $('rsIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  if(!LOCAL&&(!db||!assets))return toast('You need edit access to restore');
